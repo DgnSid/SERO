@@ -1,0 +1,6 @@
+# https://www.robotstxt.org/robotstxt.html
+User-agent: *
+Disallow:
+
+
+<a href="https://zupimages.net/viewer.php?id=25/31/8it1.png"><img src="https://zupimages.net/up/25/31/8it1.png" alt="" /></a>
