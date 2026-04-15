@@ -40,12 +40,15 @@ async function attemptRefresh() {
 }
 
 export async function apiRequest(path, options = {}) {
-  const { method = "GET", body, auth = false } = options;
-  const isFormData = body instanceof FormData;
+  // rawBody: send as-is (FormData, Blob, etc.) without JSON serialisation
+  const { method = "GET", body, rawBody, auth = false } = options;
+  const isFormData = body instanceof FormData || rawBody instanceof FormData;
+  const effectiveBody = rawBody ?? body;
 
   const buildHeaders = () => {
     const headers = {};
-    if (!isFormData) headers["Content-Type"] = "application/json";
+    // Don't set Content-Type for FormData — let the browser add the multipart boundary
+    if (!isFormData && effectiveBody !== undefined) headers["Content-Type"] = "application/json";
     if (auth) {
       const token = getAccessToken();
       if (token) headers.Authorization = `Bearer ${token}`;
@@ -53,11 +56,18 @@ export async function apiRequest(path, options = {}) {
     return headers;
   };
 
+  const serialiseBody = () => {
+    if (!effectiveBody) return undefined;
+    if (rawBody) return rawBody; // pass through unchanged (FormData / Blob)
+    if (body instanceof FormData) return body;
+    return JSON.stringify(body);
+  };
+
   const doFetch = () =>
     fetch(`${API_BASE_URL}${path}`, {
       method,
       headers: buildHeaders(),
-      body: body ? (isFormData ? body : JSON.stringify(body)) : undefined,
+      body: serialiseBody(),
     });
 
   let response = await doFetch();

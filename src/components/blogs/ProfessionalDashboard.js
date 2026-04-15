@@ -15,10 +15,13 @@ import {
   Heart,
   LogOut,
   MapPin,
+  MessageSquare,
   Pill,
   Plus,
+  Send,
   Stethoscope,
   Syringe,
+  Trash2,
   User,
   X,
 } from "lucide-react";
@@ -714,6 +717,70 @@ const SelectAllBtn = styled.button`
   &:hover { text-decoration: underline; }
 `;
 
+/* ─── Panel tabs ─── */
+const PanelTabs = styled.div`display:flex;border-bottom:1px solid #1e293b;background:#0f172a;`;
+const PanelTab = styled.button`
+  flex:1;padding:12px 6px;background:none;border:none;
+  font-size:13px;font-weight:700;cursor:pointer;
+  color:${p=>p.$active?"#14b8a6":"#64748b"};
+  border-bottom:2.5px solid ${p=>p.$active?"#14b8a6":"transparent"};
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  transition:color .15s,border-color .15s;
+  &:hover{color:${p=>p.$active?"#14b8a6":"#94a3b8"};}
+`;
+
+/* ─── Saved PDFs list ─── */
+const PdfListWrap = styled.div`padding:20px;display:flex;flex-direction:column;gap:10px;`;
+const PdfItem = styled.div`
+  background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:12px;
+  padding:12px 14px;display:flex;align-items:center;gap:12px;
+`;
+const PdfItemName = styled.div`flex:1;font-size:13px;font-weight:700;color:#1e293b;min-width:0;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;`;
+const PdfItemDate = styled.div`font-size:11px;font-weight:600;color:#94a3b8;margin-top:2px;`;
+const PdfActions = styled.div`display:flex;gap:6px;flex-shrink:0;`;
+const PdfBtn = styled.a`
+  width:32px;height:32px;border-radius:8px;background:#eff6ff;border:1.5px solid #bfdbfe;
+  display:flex;align-items:center;justify-content:center;color:#3b82f6;cursor:pointer;
+  text-decoration:none;flex-shrink:0;
+  &:hover{background:#dbeafe;}
+`;
+const PdfDelBtn = styled.button`
+  width:32px;height:32px;border-radius:8px;background:#fff;border:1.5px solid #fca5a5;
+  display:flex;align-items:center;justify-content:center;color:#ef4444;cursor:pointer;flex-shrink:0;
+  &:hover{background:#fef2f2;}
+  &:disabled{opacity:.4;cursor:default;}
+`;
+
+/* ─── Chat UI ─── */
+const ChatWrap = styled.div`display:flex;flex-direction:column;flex:1;overflow:hidden;background:#fff;`;
+const ChatMsgs = styled.div`flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:6px;`;
+const ChatBubble = styled.div`
+  max-width:72%;padding:10px 14px;
+  border-radius:${p=>p.$mine?"16px 16px 4px 16px":"16px 16px 16px 4px"};
+  background:${p=>p.$mine?"linear-gradient(135deg,#7c3aed,#8b5cf6)":"#f1f5f9"};
+  color:${p=>p.$mine?"#fff":"#1e293b"};font-size:13.5px;font-weight:600;
+  align-self:${p=>p.$mine?"flex-end":"flex-start"};word-break:break-word;
+`;
+const ChatTime = styled.div`
+  font-size:10px;font-weight:600;color:#94a3b8;
+  align-self:${p=>p.$mine?"flex-end":"flex-start"};margin-top:-2px;
+`;
+const ChatFooter = styled.div`padding:12px 16px;border-top:1px solid #e2e8f0;display:flex;gap:8px;`;
+const ChatInputEl = styled.input`
+  flex:1;padding:10px 14px;border:1.5px solid #e2e8f0;border-radius:12px;
+  font-size:13.5px;font-weight:600;color:#1e293b;outline:none;
+  &:focus{border-color:#8b5cf6;}
+`;
+const ChatSendBtn = styled.button`
+  width:40px;height:40px;border-radius:12px;
+  background:linear-gradient(135deg,#7c3aed,#8b5cf6);
+  border:none;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;
+  &:disabled{opacity:.4;cursor:default;}
+  &:hover:not(:disabled){filter:brightness(1.1);}
+`;
+
 /* ─────────────────────────────────────────────
    HELPERS
 ───────────────────────────────────────────── */
@@ -766,10 +833,17 @@ async function generateDossierPDF(profile, patientName, selectedSections, fileNa
     return [r,g,b];
   };
 
-  // Fetch a URL and return a base64 data URL (null on failure)
+  // Fetch a URL and return a base64 data URL — hard 8 s timeout so slow storage never blocks
   const fetchAsDataURL = async (url) => {
     try {
-      const res = await fetch(url);
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 8000);
+      let res;
+      try {
+        res = await fetch(url, { signal: controller.signal });
+      } finally {
+        clearTimeout(timer);
+      }
       if (!res.ok) return null;
       const blob = await res.blob();
       return new Promise((resolve) => {
@@ -1003,7 +1077,11 @@ async function generateDossierPDF(profile, patientName, selectedSections, fileNa
     doc.text(`Page ${i - 1} / ${totalPages - 1}`, W - margin, 290, { align: "right" });
   }
 
+  // Trigger browser download
   doc.save(`${fileName || "dossier-patient"}.pdf`);
+
+  // Return blob for server upload
+  return doc.output("blob");
 }
 
 /* ─────────────────────────────────────────────
@@ -1029,6 +1107,19 @@ export default function ProfessionalDashboard() {
   const [pdfName,       setPdfName]       = useState("");
   const [pdfSelected,   setPdfSelected]   = useState(PDF_SECTIONS.map((s) => s.id));
   const [pdfGenerated,  setPdfGenerated]  = useState(false);
+
+  // Saved PDFs list
+  const [savedPdfs,     setSavedPdfs]     = useState([]);
+  const [loadingPdfs,   setLoadingPdfs]   = useState(false);
+  const [deletingPdfId, setDeletingPdfId] = useState(null);
+
+  // Chat (inside dossier panel)
+  const [chatTab,       setChatTab]       = useState("dossier"); // "dossier" | "chat"
+  const [chatMessages,  setChatMessages]  = useState([]);
+  const [chatInput,     setChatInput]     = useState("");
+  const [chatSending,   setChatSending]   = useState(false);
+  const chatBottomRef                     = React.useRef(null);
+  const chatPollRef                       = React.useRef(null);
 
   /* ── Load data ── */
   useEffect(() => {
@@ -1073,11 +1164,26 @@ export default function ProfessionalDashboard() {
   const handleOpenConsult = useCallback(async (consult) => {
     setLoadingDossier(true);
     setOpenConsult({ consultation: consult, profile: null });
+    setChatTab("dossier");
+    setChatMessages([]);
+    setSavedPdfs([]);
+    if (chatPollRef.current) { clearInterval(chatPollRef.current); chatPollRef.current = null; }
     try {
-      const res = await apiRequest(`/professionals/consultations/${consult.id}/patient-dossier`, { auth: true });
-      setOpenConsult({ consultation: consult, profile: res.data });
+      const [dossierRes, pdfRes] = await Promise.all([
+        apiRequest(`/professionals/consultations/${consult.id}/patient-dossier`, { auth: true }),
+        apiRequest(`/professionals/consultations/${consult.id}/pdfs`, { auth: true }),
+      ]);
+      setOpenConsult({ consultation: consult, profile: dossierRes.data });
+      setSavedPdfs(pdfRes.data ?? []);
     } catch { setOpenConsult({ consultation: consult, profile: null }); }
     finally { setLoadingDossier(false); }
+  }, []);
+
+  const handleCloseConsult = useCallback(() => {
+    setOpenConsult(null);
+    setChatMessages([]);
+    setChatTab("dossier");
+    if (chatPollRef.current) { clearInterval(chatPollRef.current); chatPollRef.current = null; }
   }, []);
 
   /* ── PDF modal ── */
@@ -1087,6 +1193,7 @@ export default function ProfessionalDashboard() {
     setPdfName(`Dossier - ${name} - ${new Date().toLocaleDateString("fr-FR")}`);
     setPdfSelected(PDF_SECTIONS.map((s) => s.id));
     setPdfGenerated(false);
+    setPdfUploadErr(false);
     setPdfModal(true);
   };
 
@@ -1097,22 +1204,108 @@ export default function ProfessionalDashboard() {
   };
 
   const [pdfGenerating, setPdfGenerating] = useState(false);
+  const [pdfUploading,  setPdfUploading]  = useState(false);
+  const [pdfUploadErr,  setPdfUploadErr]  = useState(false);
 
   const handleGeneratePDF = async () => {
     if (!openConsult || pdfGenerating) return;
     setPdfGenerating(true);
+    let blob = null;
+    const consultId = openConsult.consultation.id;
+    const nameAtClick = pdfName; // capture before any re-render
+
+    // ── Phase 1: generate + download (fast, releases button) ──────────────
     try {
-      await generateDossierPDF(
+      blob = await generateDossierPDF(
         openConsult.profile,
         openConsult.consultation.patientName,
         pdfSelected,
-        pdfName,
+        nameAtClick,
       );
       setPdfGenerated(true);
+    } catch (err) {
+      console.error("[PDF gen]", err);
     } finally {
-      setPdfGenerating(false);
+      setPdfGenerating(false); // button resets HERE, regardless of upload
+    }
+
+    if (!blob) return;
+
+    // ── Phase 2: save to server in background ─────────────────────────────
+    setPdfUploading(true);
+    setPdfUploadErr(false);
+    try {
+      const formData = new FormData();
+      formData.append("pdfFile", blob, `${nameAtClick}.pdf`);
+      formData.append("fileName", nameAtClick);
+      const res = await apiRequest(`/professionals/consultations/${consultId}/pdfs`, {
+        method: "POST",
+        rawBody: formData,
+        auth: true,
+      });
+      setSavedPdfs((prev) => [res.data, ...prev]);
+      setPdfModal(false);        // close modal
+      setChatTab("pdfs");        // jump to PDFs tab so user sees it right away
+    } catch {
+      setPdfUploadErr(true);
+    } finally {
+      setPdfUploading(false);
     }
   };
+
+  /* ── PDF delete ── */
+  const handleDeletePdf = useCallback(async (pdfId) => {
+    setDeletingPdfId(pdfId);
+    try {
+      await apiRequest(`/professionals/consultations/pdfs/${pdfId}`, { method: "DELETE", auth: true });
+      setSavedPdfs((prev) => prev.filter((p) => p.id !== pdfId));
+    } catch { /* silent */ }
+    finally { setDeletingPdfId(null); }
+  }, []);
+
+  /* ── Chat ── */
+  const openChatTab = useCallback(async () => {
+    setChatTab("chat");
+    if (!openConsult?.consultation?.id) return;
+    try {
+      const res = await apiRequest(`/professionals/consultations/${openConsult.consultation.id}/messages`, { auth: true });
+      setChatMessages(res.data ?? []);
+    } catch { /* silent */ }
+  }, [openConsult]);
+
+  // Poll while chat tab is open
+  useEffect(() => {
+    if (chatTab !== "chat" || !openConsult?.consultation?.id) return;
+    chatPollRef.current = setInterval(async () => {
+      try {
+        const res = await apiRequest(`/professionals/consultations/${openConsult.consultation.id}/messages`, { auth: true });
+        setChatMessages(res.data ?? []);
+      } catch { /* silent */ }
+    }, 4000);
+    return () => { if (chatPollRef.current) clearInterval(chatPollRef.current); };
+  }, [chatTab, openConsult]);
+
+  useEffect(() => {
+    chatBottomRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [chatMessages]);
+
+  const handleSendMessage = async () => {
+    if (!chatInput.trim() || chatSending || !openConsult?.consultation?.id) return;
+    const text = chatInput.trim();
+    setChatInput("");
+    setChatSending(true);
+    try {
+      const res = await apiRequest(`/professionals/consultations/${openConsult.consultation.id}/messages`, {
+        method: "POST",
+        body: { content: text },
+        auth: true,
+      });
+      setChatMessages((prev) => [...prev, res.data]);
+    } catch { setChatInput(text); }
+    finally { setChatSending(false); }
+  };
+
+  const myId = auth?.user?.id;
 
   const userName = auth?.profile?.fullName || auth?.user?.email || "Professionnel";
   const jobTitle = auth?.professionalProfile?.jobTitle || "Professionnel de santé";
@@ -1426,7 +1619,7 @@ export default function ProfessionalDashboard() {
           <ModalFooter>
             <PdfNameInput
               value={pdfName}
-              onChange={(e) => { setPdfName(e.target.value); setPdfGenerated(false); }}
+              onChange={(e) => { setPdfName(e.target.value); setPdfGenerated(false); setPdfUploadErr(false); }}
               placeholder="Nom du fichier PDF…"
             />
             <DownloadBtn
@@ -1438,9 +1631,21 @@ export default function ProfessionalDashboard() {
                 : <><Download size={15}/> {pdfGenerated ? "Re-télécharger le dossier" : "Générer et télécharger le PDF"}</>
               }
             </DownloadBtn>
-            {pdfGenerated && (
+
+            {/* Upload status — shown below button, separate from generation */}
+            {pdfUploading && (
+              <div style={{fontSize:12,fontWeight:600,color:"#8b5cf6",textAlign:"center",display:"flex",alignItems:"center",justifyContent:"center",gap:6}}>
+                <Spinner $size={11}/> Sauvegarde dans l'onglet PDFs…
+              </div>
+            )}
+            {!pdfUploading && pdfUploadErr && (
+              <div style={{fontSize:12,fontWeight:600,color:"#ef4444",textAlign:"center",display:"flex",alignItems:"center",justifyContent:"center",gap:6}}>
+                <AlertTriangle size={12}/> Sauvegarde échouée — le PDF est quand même téléchargé localement.
+              </div>
+            )}
+            {!pdfUploading && !pdfUploadErr && pdfGenerated && (
               <div style={{fontSize:12,fontWeight:600,color:"#10b981",textAlign:"center",display:"flex",alignItems:"center",justifyContent:"center",gap:6}}>
-                <CheckCircle2 size={13}/> PDF téléchargé — modifiez le nom ou les sections pour re-générer.
+                <CheckCircle2 size={13}/> PDF téléchargé et sauvegardé — retrouvez-le dans l'onglet PDFs.
               </div>
             )}
           </ModalFooter>
@@ -1454,7 +1659,7 @@ export default function ProfessionalDashboard() {
     <>
       {/* Dossier patient panel */}
       {openConsult && (
-        <DossierOverlay onClick={() => setOpenConsult(null)}>
+        <DossierOverlay onClick={handleCloseConsult}>
           <DossierPanel onClick={(e) => e.stopPropagation()}>
             <DossierTopBar>
               <DossierTitle>
@@ -1465,12 +1670,109 @@ export default function ProfessionalDashboard() {
                 <ConstituerBtn onClick={openPdfModal}>
                   <Plus size={14}/> Constituer un dossier
                 </ConstituerBtn>
-                <CloseBtn onClick={() => setOpenConsult(null)}><X size={14}/></CloseBtn>
+                <CloseBtn onClick={handleCloseConsult}><X size={14}/></CloseBtn>
               </DossierTopActions>
             </DossierTopBar>
-            <DossierScroll>
-              {renderDossierContent()}
-            </DossierScroll>
+
+            {/* Tab navigation */}
+            <PanelTabs>
+              <PanelTab $active={chatTab === "dossier"} onClick={() => setChatTab("dossier")}>
+                <FileText size={14}/> Dossier
+              </PanelTab>
+              <PanelTab $active={chatTab === "pdfs"} onClick={() => setChatTab("pdfs")}>
+                <Folder size={14}/> PDFs {savedPdfs.length > 0 && `(${savedPdfs.length})`}
+              </PanelTab>
+              <PanelTab $active={chatTab === "chat"} onClick={openChatTab}>
+                <MessageSquare size={14}/> Chat
+              </PanelTab>
+            </PanelTabs>
+
+            {chatTab === "dossier" && (
+              <DossierScroll>
+                {renderDossierContent()}
+              </DossierScroll>
+            )}
+
+            {chatTab === "pdfs" && (
+              <DossierScroll>
+                {savedPdfs.length === 0 ? (
+                  <div style={{textAlign:"center",padding:"50px 20px",color:"#94a3b8"}}>
+                    <FileText size={36} style={{opacity:.3,marginBottom:12}}/>
+                    <div style={{fontSize:14,fontWeight:700}}>Aucun PDF généré</div>
+                    <div style={{fontSize:13,marginTop:4}}>Cliquez sur "Constituer un dossier" pour créer le premier PDF.</div>
+                  </div>
+                ) : (
+                  <PdfListWrap>
+                    <div style={{fontSize:13,fontWeight:700,color:"#475569",marginBottom:4}}>
+                      {savedPdfs.length} dossier{savedPdfs.length > 1 ? "s" : ""} PDF sauvegardé{savedPdfs.length > 1 ? "s" : ""}
+                    </div>
+                    {savedPdfs.map((pdf) => (
+                      <PdfItem key={pdf.id}>
+                        <FileText size={20} color="#6366f1" style={{flexShrink:0}}/>
+                        <div style={{flex:1,minWidth:0}}>
+                          <PdfItemName>{pdf.fileName}</PdfItemName>
+                          <PdfItemDate>{formatDate(pdf.createdAt)}</PdfItemDate>
+                        </div>
+                        <PdfActions>
+                          <PdfBtn href={pdf.storageUrl} target="_blank" rel="noreferrer" title="Télécharger">
+                            <Download size={14}/>
+                          </PdfBtn>
+                          <PdfDelBtn
+                            disabled={deletingPdfId === pdf.id}
+                            onClick={() => handleDeletePdf(pdf.id)}
+                            title="Supprimer"
+                          >
+                            {deletingPdfId === pdf.id
+                              ? <Spinner $size={12}/>
+                              : <Trash2 size={14}/>
+                            }
+                          </PdfDelBtn>
+                        </PdfActions>
+                      </PdfItem>
+                    ))}
+                  </PdfListWrap>
+                )}
+              </DossierScroll>
+            )}
+
+            {chatTab === "chat" && (
+              <ChatWrap>
+                <ChatMsgs>
+                  {chatMessages.length === 0 && (
+                    <div style={{textAlign:"center",color:"#94a3b8",fontSize:13,fontWeight:600,margin:"auto",padding:"24px 0"}}>
+                      <MessageSquare size={28} style={{marginBottom:8,opacity:.4}}/>
+                      <div>Aucun message pour l'instant.</div>
+                      <div style={{fontSize:12,marginTop:4}}>Commencez la conversation.</div>
+                    </div>
+                  )}
+                  {chatMessages.map((m) => {
+                    const mine = m.senderId === myId;
+                    return (
+                      <React.Fragment key={m.id}>
+                        <ChatBubble $mine={mine}>{m.content}</ChatBubble>
+                        <ChatTime $mine={mine}>
+                          {new Date(m.createdAt).toLocaleTimeString("fr-FR", { hour:"2-digit", minute:"2-digit" })}
+                        </ChatTime>
+                      </React.Fragment>
+                    );
+                  })}
+                  <div ref={chatBottomRef}/>
+                </ChatMsgs>
+                <ChatFooter>
+                  <ChatInputEl
+                    value={chatInput}
+                    onChange={(e) => setChatInput(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSendMessage(); } }}
+                    placeholder="Écrivez un message au patient…"
+                    autoFocus
+                  />
+                  <ChatSendBtn disabled={!chatInput.trim() || chatSending} onClick={handleSendMessage}>
+                    <Send size={16}/>
+                  </ChatSendBtn>
+                </ChatFooter>
+              </ChatWrap>
+            )}
+
           </DossierPanel>
         </DossierOverlay>
       )}

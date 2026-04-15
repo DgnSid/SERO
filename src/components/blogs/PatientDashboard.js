@@ -8,20 +8,25 @@ import {
   BadgeCheck,
   Calendar,
   CheckCircle2,
+  ChevronRight,
+  ClipboardList,
   FileText,
   Folder,
   Heart,
   LogOut,
   MapPin,
+  MessageSquare,
   Navigation,
   Pill,
   Plus,
   Search,
+  Send,
   Stethoscope,
   Syringe,
   Trash2,
   Upload,
   User,
+  XCircle,
   X,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -612,21 +617,7 @@ const Textarea = styled.textarea`
   &:focus { border-color: #14b8a6; box-shadow: 0 0 0 3px rgba(20,184,166,0.1); background: #fff; }
   &::placeholder { color: #cbd5e1; }
 `;
-// eslint-disable-next-line
-const Select = styled.select`
-  width: 100%;
-  padding: 10px 14px;
-  border: 1.5px solid #e2e8f0;
-  border-radius: 10px;
-  font-size: 14px;
-  color: #0f172a;
-  background: #fafafa;
-  outline: none;
-  transition: border-color 0.15s;
-  box-sizing: border-box;
-  cursor: pointer;
-  &:focus { border-color: #14b8a6; }
-`;
+
 
 const FileTile = styled.label`
   display: flex;
@@ -1194,6 +1185,92 @@ const LocNotice = styled.div`
   margin-bottom: 16px;
 `;
 
+/* ─── History / Requests ─── */
+const HistoryWrap = styled.div`display:flex;flex-direction:column;gap:12px;`;
+const RequestItem = styled.div`
+  background: #fff;
+  border: 1.5px solid ${p =>
+    p.$status === "accepted"  ? "#86efac" :
+    p.$status === "refused"   ? "#fca5a5" :
+    p.$status === "cancelled" ? "#e2e8f0" : "#bae6fd"};
+  border-radius: 14px;
+  padding: 16px 18px;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+`;
+const RequestStatusDot = styled.div`
+  width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; margin-top: 5px;
+  background: ${p =>
+    p.$status === "accepted"  ? "#22c55e" :
+    p.$status === "refused"   ? "#ef4444" :
+    p.$status === "cancelled" ? "#94a3b8" : "#38bdf8"};
+`;
+const RequestBody = styled.div`flex:1;min-width:0;`;
+const RequestLabel = styled.div`font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;
+  color:${p =>
+    p.$status === "accepted"  ? "#16a34a" :
+    p.$status === "refused"   ? "#dc2626" :
+    p.$status === "cancelled" ? "#94a3b8" : "#0284c7"};
+  margin-bottom:4px;`;
+const RequestSymptoms = styled.div`font-size:13px;font-weight:600;color:#334155;
+  overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;`;
+const RequestDate = styled.div`font-size:11px;font-weight:600;color:#94a3b8;margin-top:6px;`;
+const RequestActions = styled.div`display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;`;
+const CancelBtn = styled.button`
+  padding:6px 14px;background:transparent;border:1.5px solid #ef4444;border-radius:8px;
+  font-size:12px;font-weight:700;color:#ef4444;cursor:pointer;display:flex;align-items:center;gap:5px;
+  &:hover{background:#fef2f2;}
+  &:disabled{opacity:.5;cursor:default;}
+`;
+const ChatOpenBtn = styled.button`
+  padding:6px 14px;background:#0ea5e9;border:none;border-radius:8px;
+  font-size:12px;font-weight:700;color:#fff;cursor:pointer;display:flex;align-items:center;gap:5px;
+  &:hover{filter:brightness(1.1);}
+`;
+
+/* ─── Chat panel ─── */
+const ChatOverlay = styled.div`
+  position:fixed;inset:0;z-index:500;display:flex;align-items:center;justify-content:center;
+  background:rgba(15,23,42,.6);backdrop-filter:blur(4px);
+`;
+const ChatCard = styled.div`
+  width:min(520px,96vw);height:min(600px,90vh);background:#fff;border-radius:20px;
+  display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 80px rgba(0,0,0,.25);
+`;
+const ChatHeader = styled.div`
+  padding:16px 20px;background:linear-gradient(135deg,#0284c7,#0ea5e9);
+  display:flex;align-items:center;gap:12px;
+`;
+const ChatTitle = styled.div`font-size:15px;font-weight:800;color:#fff;flex:1;`;
+const ChatBody = styled.div`flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:8px;`;
+const ChatBubble = styled.div`
+  max-width:72%;padding:10px 14px;border-radius:${p=>p.$mine?"16px 16px 4px 16px":"16px 16px 16px 4px"};
+  background:${p=>p.$mine?"linear-gradient(135deg,#0284c7,#0ea5e9)":"#f1f5f9"};
+  color:${p=>p.$mine?"#fff":"#1e293b"};font-size:13.5px;font-weight:600;
+  align-self:${p=>p.$mine?"flex-end":"flex-start"};
+  word-break:break-word;
+`;
+const ChatTime = styled.div`
+  font-size:10px;font-weight:600;color:#94a3b8;
+  align-self:${p=>p.$mine?"flex-end":"flex-start"};margin-top:-4px;
+`;
+const ChatFooter = styled.div`
+  padding:12px 16px;border-top:1px solid #e2e8f0;display:flex;gap:10px;align-items:center;
+`;
+const ChatInput = styled.input`
+  flex:1;padding:10px 14px;border:1.5px solid #e2e8f0;border-radius:12px;
+  font-size:13.5px;font-weight:600;color:#1e293b;outline:none;
+  &:focus{border-color:#0ea5e9;}
+`;
+const ChatSendBtn = styled.button`
+  width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#0284c7,#0ea5e9);
+  border:none;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;
+  &:disabled{opacity:.5;cursor:default;}
+  &:hover:not(:disabled){filter:brightness(1.1);}
+`;
+
 /* ─────────────────────────────────────────────
    CIRCULAR PROGRESS SVG
 ───────────────────────────────────────────── */
@@ -1271,6 +1348,19 @@ export default function PatientDashboard() {
   const [selectedSpecialist, setSelectedSpecialist] = useState(null);
   const [contactSending, setContactSending]         = useState(false);
   const [contactResult, setContactResult]           = useState(null);
+
+  // Consultation history (Mes demandes)
+  const [history, setHistory]                       = useState([]);
+  const [loadingHistory, setLoadingHistory]         = useState(false);
+  const [cancelingId, setCancelingId]               = useState(null);
+
+  // Chat
+  const [chatConsultId, setChatConsultId]           = useState(null); // open chat for this consultation id
+  const [chatMessages, setChatMessages]             = useState([]);
+  const [chatInput, setChatInput]                   = useState("");
+  const [chatSending, setChatSending]               = useState(false);
+  const chatBottomRef                               = useRef(null);
+  const chatPollRef                                 = useRef(null);
 
   // File refs
   const identityRef    = useRef(null);
@@ -1393,6 +1483,78 @@ export default function PatientDashboard() {
     } else {
       setLocStatus("unavailable");
     }
+  };
+
+  /* ── Consultation history ── */
+  const fetchHistory = useCallback(async () => {
+    setLoadingHistory(true);
+    try {
+      const res = await apiRequest("/patients/consultation-history", { auth: true });
+      setHistory(res.data ?? []);
+    } catch { /* silent */ }
+    finally { setLoadingHistory(false); }
+  }, []);
+
+  useEffect(() => {
+    if (activeSection === "requests") fetchHistory();
+  }, [activeSection, fetchHistory]);
+
+  const handleCancelRequest = async (id) => {
+    setCancelingId(id);
+    try {
+      await apiRequest(`/patients/consultation-requests/${id}/cancel`, { method: "PATCH", auth: true });
+      setHistory((prev) => prev.map((r) => r.id === id ? { ...r, status: "cancelled" } : r));
+    } catch { /* silent */ }
+    finally { setCancelingId(null); }
+  };
+
+  /* ── Chat ── */
+  const openChat = useCallback(async (consultationId) => {
+    setChatConsultId(consultationId);
+    setChatMessages([]);
+    try {
+      const res = await apiRequest(`/patients/consultations/${consultationId}/messages`, { auth: true });
+      setChatMessages(res.data ?? []);
+    } catch { /* silent */ }
+  }, []);
+
+  const closeChat = useCallback(() => {
+    setChatConsultId(null);
+    setChatMessages([]);
+    if (chatPollRef.current) { clearInterval(chatPollRef.current); chatPollRef.current = null; }
+  }, []);
+
+  // Poll for new messages every 4s while chat is open
+  useEffect(() => {
+    if (!chatConsultId) return;
+    chatPollRef.current = setInterval(async () => {
+      try {
+        const res = await apiRequest(`/patients/consultations/${chatConsultId}/messages`, { auth: true });
+        setChatMessages(res.data ?? []);
+      } catch { /* silent */ }
+    }, 4000);
+    return () => { if (chatPollRef.current) clearInterval(chatPollRef.current); };
+  }, [chatConsultId]);
+
+  // Scroll to bottom when new messages arrive
+  useEffect(() => {
+    chatBottomRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [chatMessages]);
+
+  const handleSendMessage = async () => {
+    if (!chatInput.trim() || chatSending) return;
+    const text = chatInput.trim();
+    setChatInput("");
+    setChatSending(true);
+    try {
+      const res = await apiRequest(`/patients/consultations/${chatConsultId}/messages`, {
+        method: "POST",
+        body: { content: text },
+        auth: true,
+      });
+      setChatMessages((prev) => [...prev, res.data]);
+    } catch { setChatInput(text); }
+    finally { setChatSending(false); }
   };
 
   const pct = computePct(form);
@@ -1579,7 +1741,122 @@ export default function PatientDashboard() {
     </FieldGrid>
   );
 
-  const RENDER_MAP = { identity: renderIdentity, history: renderHistory, treatments: renderTreatments, allergies: renderAllergies, results: renderResults, vaccination: renderVaccination, documents: renderDocuments };
+  /* ─── CONSULTATION HISTORY ─── */
+  const statusLabel = (s) => ({
+    pending:   "En attente d'acceptation",
+    accepted:  "Acceptée",
+    refused:   "Demande rejetée",
+    cancelled: "Annulée",
+  }[s] || s);
+
+  const renderRequests = () => {
+    if (loadingHistory) return (
+      <div style={{display:"flex",justifyContent:"center",padding:"40px 0"}}>
+        <Spinner style={{width:28,height:28}}/>
+      </div>
+    );
+    if (history.length === 0) return (
+      <div style={{textAlign:"center",padding:"40px 0",color:"#94a3b8"}}>
+        <ClipboardList size={32} style={{marginBottom:10,opacity:.4}}/>
+        <div style={{fontSize:14,fontWeight:700}}>Aucune demande pour le moment</div>
+        <div style={{fontSize:13,marginTop:4}}>Vos demandes de consultation apparaîtront ici.</div>
+      </div>
+    );
+    return (
+      <HistoryWrap>
+        {history.map((req) => (
+          <RequestItem key={req.id} $status={req.status}>
+            <RequestStatusDot $status={req.status}/>
+            <RequestBody>
+              <RequestLabel $status={req.status}>{statusLabel(req.status)}</RequestLabel>
+              <RequestSymptoms>{req.symptoms}</RequestSymptoms>
+              <RequestDate>
+                {req.status === "accepted" || req.status === "refused"
+                  ? `Mis à jour : ${new Date(req.updatedAt).toLocaleDateString("fr-FR", { day:"2-digit", month:"long", year:"numeric" })}`
+                  : `Envoyée le ${new Date(req.createdAt).toLocaleDateString("fr-FR", { day:"2-digit", month:"long", year:"numeric" })}`
+                }
+              </RequestDate>
+              <RequestActions>
+                {req.status === "pending" && (
+                  <CancelBtn
+                    disabled={cancelingId === req.id}
+                    onClick={() => handleCancelRequest(req.id)}
+                  >
+                    {cancelingId === req.id
+                      ? <><Spinner style={{width:10,height:10}}/> Annulation…</>
+                      : <><XCircle size={12}/> Annuler la demande</>
+                    }
+                  </CancelBtn>
+                )}
+                {req.status === "accepted" && (
+                  <ChatOpenBtn onClick={() => openChat(req.id)}>
+                    <MessageSquare size={12}/> Ouvrir le chat
+                  </ChatOpenBtn>
+                )}
+              </RequestActions>
+            </RequestBody>
+            {req.status === "accepted" && (
+              <ChevronRight size={16} color="#94a3b8" style={{flexShrink:0,marginTop:4,cursor:"pointer"}} onClick={() => openChat(req.id)}/>
+            )}
+          </RequestItem>
+        ))}
+      </HistoryWrap>
+    );
+  };
+
+  /* ─── CHAT PANEL ─── */
+  const myId = getStoredAuth()?.user?.id;
+  const renderChat = () => {
+    if (!chatConsultId) return null;
+    return (
+      <ChatOverlay onClick={closeChat}>
+        <ChatCard onClick={(e) => e.stopPropagation()}>
+          <ChatHeader>
+            <MessageSquare size={18} color="rgba(255,255,255,.9)"/>
+            <ChatTitle>Chat avec votre spécialiste</ChatTitle>
+            <button onClick={closeChat} style={{background:"none",border:"none",cursor:"pointer",color:"rgba(255,255,255,.8)",display:"flex",alignItems:"center"}}>
+              <X size={18}/>
+            </button>
+          </ChatHeader>
+          <ChatBody>
+            {chatMessages.length === 0 && (
+              <div style={{textAlign:"center",color:"#94a3b8",fontSize:13,fontWeight:600,margin:"auto",padding:"24px 0"}}>
+                <MessageSquare size={28} style={{marginBottom:8,opacity:.4}}/>
+                <div>Aucun message pour l'instant.</div>
+                <div style={{fontSize:12,marginTop:4}}>Commencez la conversation.</div>
+              </div>
+            )}
+            {chatMessages.map((m) => {
+              const mine = m.senderId === myId;
+              return (
+                <React.Fragment key={m.id}>
+                  <ChatBubble $mine={mine}>{m.content}</ChatBubble>
+                  <ChatTime $mine={mine}>
+                    {new Date(m.createdAt).toLocaleTimeString("fr-FR", { hour:"2-digit", minute:"2-digit" })}
+                  </ChatTime>
+                </React.Fragment>
+              );
+            })}
+            <div ref={chatBottomRef}/>
+          </ChatBody>
+          <ChatFooter>
+            <ChatInput
+              value={chatInput}
+              onChange={(e) => setChatInput(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSendMessage(); } }}
+              placeholder="Écrivez un message…"
+              autoFocus
+            />
+            <ChatSendBtn disabled={!chatInput.trim() || chatSending} onClick={handleSendMessage}>
+              <Send size={16}/>
+            </ChatSendBtn>
+          </ChatFooter>
+        </ChatCard>
+      </ChatOverlay>
+    );
+  };
+
+  const RENDER_MAP = { identity: renderIdentity, history: renderHistory, treatments: renderTreatments, allergies: renderAllergies, results: renderResults, vaccination: renderVaccination, documents: renderDocuments, requests: renderRequests };
 
   /* ─── SPECIALIST MODAL ─── */
   const renderSpecialistModal = () => {
@@ -1813,6 +2090,7 @@ export default function PatientDashboard() {
   return (
     <>
     {renderSpecialistModal()}
+    {renderChat()}
     <Shell>
       {/* ── TOP BAR ── */}
       <TopBar>
@@ -1852,6 +2130,9 @@ export default function PatientDashboard() {
             </MainNavBtn>
             <MainNavBtn $active={activeTab==="consultations"} onClick={()=>setActiveTab("consultations")}>
               <Stethoscope size={14}/> Mes consultations
+            </MainNavBtn>
+            <MainNavBtn $active={activeTab==="requests"} onClick={()=>{ setActiveTab("requests"); fetchHistory(); }}>
+              <ClipboardList size={14}/> Mes demandes
             </MainNavBtn>
           </NavGroup>
 
@@ -1893,7 +2174,15 @@ export default function PatientDashboard() {
           )}
 
           <ContentScroll>
-            {activeTab === "info" ? (
+            {activeTab === "requests" ? (
+              <div style={{padding:"28px 24px"}}>
+                <div style={{marginBottom:20}}>
+                  <div style={{fontSize:18,fontWeight:800,color:"#0f172a",marginBottom:4}}>Mes demandes de consultation</div>
+                  <div style={{fontSize:13,fontWeight:600,color:"#64748b"}}>Historique de toutes vos demandes envoyées aux spécialistes.</div>
+                </div>
+                {renderRequests()}
+              </div>
+            ) : activeTab === "info" ? (
               <>
                 {/* Progress banner */}
                 <ProgressBanner>
@@ -1932,7 +2221,6 @@ export default function PatientDashboard() {
                     <SectionCardBody>
                       {RENDER_MAP[activeSection]?.()}
 
-                      {/* Section navigation */}
                       <SectionNav>
                         <NavArrowBtn
                           type="button"
