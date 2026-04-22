@@ -978,6 +978,8 @@ async function generateDossierPDF(profile, patientName, selectedSections, fileNa
     drawField("Date de naissance", p.dateOfBirth ? formatDate(p.dateOfBirth) : null);
     drawField("Adresse",          p.address);
     drawField("Téléphone",        p.phone);
+    drawField("Taille",           p.heightCm ? `${p.heightCm} cm` : null);
+    drawField("Poids",            p.weightKg ? `${p.weightKg} kg` : null);
     y += 4;
   }
 
@@ -1433,6 +1435,10 @@ export default function ProfessionalDashboard() {
             <FieldRow>
               {renderField("Téléphone", p.phone)}
               {renderField("Adresse", p.address)}
+            </FieldRow>
+            <FieldRow>
+              {renderField("Taille", p.heightCm ? `${p.heightCm} cm` : null)}
+              {renderField("Poids",  p.weightKg ? `${p.weightKg} kg` : null)}
             </FieldRow>
             {(p.emergencyContacts ?? []).length > 0 && (
               <FieldFull>

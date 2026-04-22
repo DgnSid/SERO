@@ -100,6 +100,7 @@ const REQUIRED_TEXT_FIELDS = ["fullName", "dateOfBirth", "address", "phone"];
 
 const INITIAL_FORM = {
   fullName: "", dateOfBirth: "", address: "", phone: "",
+  heightCm: "", weightKg: "",
   identityDocumentUrl: "", emergencyContacts: [],
   pastIllnesses: "", previousHospitalizations: "", surgeries: "", familyIllnesses: "",
   currentMedications: [], supplements: "",
@@ -953,20 +954,33 @@ const PhotoCircle = styled.div`
 
 const BlueBadge = styled.div`
   position: absolute;
-  bottom: -2px; right: -2px;
-  width: 20px; height: 20px;
+  bottom: -3px; right: -3px;
+  width: 24px; height: 24px;
   border-radius: 50%;
   background: #3b82f6;
-  border: 2px solid #fff;
+  border: 2.5px solid #fff;
   display: flex;
   align-items: center;
   justify-content: center;
   color: #fff;
+  box-shadow: 0 2px 6px rgba(59,130,246,0.4);
+  z-index: 1;
 `;
 
 const SpecInfo = styled.div`flex: 1; min-width: 0;`;
 const SpecName = styled.div`font-weight: 800; font-size: 14px; color: #0f172a;`;
-const SpecRole = styled.div`font-size: 12px; color: #0d9488; font-weight: 700; margin-top: 2px;`;
+const SpecRole = styled.div`
+  display: inline-block;
+  margin-top: 5px;
+  padding: 2px 10px;
+  background: #f0fdfa;
+  border: 1.5px solid #99f6e4;
+  border-radius: 20px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #0d9488;
+  letter-spacing: 0.02em;
+`;
 const SpecDetail = styled.div`
   font-size: 12px; color: #475569; font-weight: 600; margin-top: 3px;
   display: flex; align-items: center; gap: 4px;
@@ -1038,34 +1052,33 @@ const ModalPhotoSection = styled.div`
 `;
 
 const ModalPhotoCircle = styled.div`
-  width: 80px;
-  height: 80px;
+  width: 84px;
+  height: 84px;
   border-radius: 50%;
   background: linear-gradient(135deg, #0d9488, #3b82f6);
   color: #fff;
   font-weight: 900;
-  font-size: 24px;
+  font-size: 26px;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  position: relative;
-  margin-bottom: 14px;
   box-shadow: 0 4px 16px rgba(13,148,136,0.25);
   img { width: 100%; height: 100%; object-fit: cover; }
 `;
 
 const ModalBlueBadge = styled.div`
   position: absolute;
-  bottom: 0; right: 0;
-  width: 24px; height: 24px;
+  bottom: -2px; right: -2px;
+  width: 30px; height: 30px;
   border-radius: 50%;
   background: #3b82f6;
-  border: 2.5px solid #fff;
+  border: 3px solid #fff;
   display: flex;
   align-items: center;
   justify-content: center;
   color: #fff;
+  box-shadow: 0 3px 8px rgba(59,130,246,0.45);
 `;
 
 const ModalName = styled.div`
@@ -1077,13 +1090,14 @@ const ModalName = styled.div`
 
 const ModalSpecialty = styled.div`
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 800;
   color: #0d9488;
   background: #f0fdfa;
-  border: 1px solid #99f6e4;
-  padding: 4px 12px;
+  border: 1.5px solid #5eead4;
+  padding: 5px 16px;
   border-radius: 999px;
   margin-bottom: 4px;
+  letter-spacing: 0.02em;
 `;
 
 const ModalBody = styled.div`
@@ -1381,6 +1395,8 @@ export default function PatientDashboard() {
             dateOfBirth:             res.data.dateOfBirth             ?? prev.dateOfBirth,
             address:                 res.data.address                 ?? prev.address,
             phone:                   res.data.phone                   ?? prev.phone,
+            heightCm:                res.data.heightCm != null ? String(res.data.heightCm) : prev.heightCm,
+            weightKg:                res.data.weightKg != null ? String(res.data.weightKg) : prev.weightKg,
             identityDocumentUrl:     res.data.identityDocumentUrl     ?? prev.identityDocumentUrl,
             emergencyContacts:       res.data.emergencyContacts       ?? prev.emergencyContacts,
             pastIllnesses:           res.data.pastIllnesses           ?? prev.pastIllnesses,
@@ -1580,6 +1596,24 @@ export default function PatientDashboard() {
       <div>
         <Label>Téléphone <span>*</span></Label>
         <Input value={form.phone} $err={!form.phone} onChange={(e) => setField("phone", e.target.value)} placeholder="+229 00 00 00 00" />
+      </div>
+      <div>
+        <Label>Taille (cm)</Label>
+        <Input
+          type="number" min="50" max="250"
+          value={form.heightCm}
+          onChange={(e) => setField("heightCm", e.target.value)}
+          placeholder="Ex : 175"
+        />
+      </div>
+      <div>
+        <Label>Poids (kg)</Label>
+        <Input
+          type="number" min="1" max="500"
+          value={form.weightKg}
+          onChange={(e) => setField("weightKg", e.target.value)}
+          placeholder="Ex : 70"
+        />
       </div>
       <div>
         <Label>Pièce d'identité</Label>
@@ -1873,13 +1907,13 @@ export default function PatientDashboard() {
             </ModalCloseBtn>
           </ModalHeader>
           <ModalPhotoSection>
-            <div style={{position:"relative",display:"inline-block"}}>
+            <div style={{position:"relative",display:"inline-block",marginBottom:16}}>
               <ModalPhotoCircle>
                 {sp.professionalPhotoUrl
                   ? <img src={sp.professionalPhotoUrl} alt={name} onError={(e)=>{e.target.style.display="none";}}/>
                   : initials(name)}
-                <ModalBlueBadge><BadgeCheck size={13}/></ModalBlueBadge>
               </ModalPhotoCircle>
+              <ModalBlueBadge><BadgeCheck size={16}/></ModalBlueBadge>
             </div>
             <ModalName>{name}</ModalName>
             <ModalSpecialty>{sp.jobTitle || "Professionnel de santé"}</ModalSpecialty>
@@ -2050,7 +2084,7 @@ export default function PatientDashboard() {
                           ? <img src={sp.professionalPhotoUrl} alt={name} onError={(e)=>{e.target.style.display="none";}}/>
                           : initials(name)}
                       </PhotoCircle>
-                      <BlueBadge><BadgeCheck size={11}/></BlueBadge>
+                      <BlueBadge><BadgeCheck size={13}/></BlueBadge>
                     </PhotoWrap>
                     <SpecInfo>
                       <SpecName>{name}</SpecName>

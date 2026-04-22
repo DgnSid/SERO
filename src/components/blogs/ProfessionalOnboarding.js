@@ -971,12 +971,12 @@ function ProfessionalOnboarding() {
         </Field>
 
         <Field>
-          <Label>Poste occupe</Label>
+          <Label>Spécialité médicale</Label>
           <TextInput
             name="jobTitle"
             value={formData.jobTitle}
             onChange={handleFieldChange}
-            placeholder="Medecin traitant, chirurgien, chef de service..."
+            placeholder="Ex : Ophtalmologue, Cardiologue, Pédiatre, Médecin généraliste…"
           />
         </Field>
 
