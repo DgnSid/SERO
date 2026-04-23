@@ -1,4 +1,5 @@
 import jsPDF from "jspdf";
+import QRCode from "qrcode";
 import React, { useCallback, useEffect, useState } from "react";
 import styled, { keyframes } from "styled-components";
 import {
@@ -12,12 +13,12 @@ import {
   Download,
   FileText,
   Folder,
-  Heart,
   LogOut,
   MapPin,
   MessageSquare,
   Pill,
   Plus,
+  ScrollText,
   Send,
   Stethoscope,
   Syringe,
@@ -782,6 +783,140 @@ const ChatSendBtn = styled.button`
 `;
 
 /* ─────────────────────────────────────────────
+   ORDONNANCE UI
+───────────────────────────────────────────── */
+const OrdWrap = styled.div`padding:20px;display:flex;flex-direction:column;gap:14px;`;
+
+const NewOrdBtn = styled.button`
+  display:flex;align-items:center;gap:8px;padding:11px 18px;
+  background:linear-gradient(135deg,#0f766e,#14b8a6);color:#fff;
+  border:none;border-radius:12px;font-size:13px;font-weight:800;cursor:pointer;
+  align-self:flex-start;
+  transition:transform .15s,filter .15s;
+  &:hover{filter:brightness(1.08);transform:translateY(-1px);}
+`;
+
+const OrdFormCard = styled.div`
+  background:#fff;border:1.5px solid #e2e8f0;border-radius:16px;padding:20px;
+`;
+
+const OrdFormTitle = styled.div`font-size:14px;font-weight:800;color:#0f172a;margin-bottom:16px;`;
+
+const MedRowWrap = styled.div`
+  display:grid;
+  grid-template-columns:1.4fr 1fr 1fr 1.2fr auto;
+  gap:8px;align-items:center;margin-bottom:8px;
+  @media(max-width:640px){grid-template-columns:1fr 1fr;}
+`;
+
+const OrdInput = styled.input`
+  padding:9px 12px;border:1.5px solid #e2e8f0;border-radius:10px;
+  font-size:13px;color:#0f172a;outline:none;width:100%;box-sizing:border-box;
+  &:focus{border-color:#14b8a6;box-shadow:0 0 0 2px rgba(20,184,166,.1);}
+  &::placeholder{color:#cbd5e1;}
+`;
+
+const OrdTextarea = styled.textarea`
+  padding:9px 12px;border:1.5px solid #e2e8f0;border-radius:10px;
+  font-size:13px;color:#0f172a;outline:none;width:100%;box-sizing:border-box;
+  resize:none;min-height:80px;font-family:inherit;
+  &:focus{border-color:#14b8a6;box-shadow:0 0 0 2px rgba(20,184,166,.1);}
+  &::placeholder{color:#cbd5e1;}
+`;
+
+const OrdSubmitBtn = styled.button`
+  display:flex;align-items:center;gap:8px;padding:11px 20px;
+  background:linear-gradient(135deg,#0f766e,#14b8a6);color:#fff;
+  border:none;border-radius:12px;font-size:13.5px;font-weight:800;cursor:pointer;
+  transition:filter .15s;margin-top:12px;
+  &:hover:not(:disabled){filter:brightness(1.08);}
+  &:disabled{opacity:.5;cursor:not-allowed;}
+`;
+
+const RemoveMedBtn = styled.button`
+  width:32px;height:32px;border-radius:8px;border:1.5px solid #fca5a5;
+  background:#fff;color:#ef4444;display:flex;align-items:center;justify-content:center;
+  cursor:pointer;flex-shrink:0;
+  &:hover{background:#fef2f2;}
+`;
+
+const AddMedBtn = styled.button`
+  display:flex;align-items:center;gap:6px;padding:8px 14px;
+  background:#f0fdfa;border:1.5px solid #99f6e4;color:#0f766e;
+  border-radius:10px;font-size:12.5px;font-weight:700;cursor:pointer;
+  &:hover{background:#ccfbf1;}
+`;
+
+const OrdCard = styled.div`
+  background:#fff;border:1.5px solid #e2e8f0;border-radius:16px;overflow:hidden;
+  box-shadow:0 2px 8px rgba(0,0,0,.05);
+`;
+
+const OrdCardTop = styled.div`
+  background:linear-gradient(135deg,#0f172a,#1e3a5f);
+  padding:16px 20px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;
+`;
+
+const OrdCardInfo = styled.div`flex:1;`;
+const OrdCardTitle = styled.div`font-size:11px;font-weight:700;color:rgba(148,163,184,.9);text-transform:uppercase;letter-spacing:.6px;margin-bottom:4px;`;
+const OrdCardName = styled.div`font-size:16px;font-weight:900;color:#fff;margin-bottom:2px;`;
+const OrdCardSub = styled.div`font-size:12px;font-weight:600;color:rgba(226,232,240,.7);`;
+
+const OrdQrWrap = styled.div`
+  background:rgba(255,255,255,.07);border-radius:12px;padding:8px;
+  display:flex;flex-direction:column;align-items:center;gap:4px;flex-shrink:0;
+`;
+const OrdQrLabel = styled.div`font-size:9px;font-weight:700;color:rgba(148,163,184,.8);text-transform:uppercase;letter-spacing:.4px;text-align:center;`;
+
+const OrdCardBody = styled.div`padding:16px 20px;`;
+const OrdProfRow = styled.div`
+  display:flex;gap:16px;flex-wrap:wrap;margin-bottom:14px;padding-bottom:12px;
+  border-bottom:1px solid #f1f5f9;
+`;
+const OrdProfItem = styled.div`font-size:12px;font-weight:600;color:#475569;`;
+const OrdProfLabel = styled.span`font-weight:700;color:#94a3b8;margin-right:4px;font-size:11px;text-transform:uppercase;`;
+
+const OrdMedTable = styled.div`display:flex;flex-direction:column;gap:6px;margin-bottom:12px;`;
+const OrdMedRow = styled.div`
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  padding:10px 12px;background:#f8fafc;border-radius:10px;border:1px solid #f1f5f9;
+`;
+const OrdMedName = styled.div`font-size:13.5px;font-weight:800;color:#1e293b;flex:1;min-width:120px;`;
+const OrdMedDetail = styled.div`font-size:11.5px;font-weight:600;color:#64748b;margin-top:1px;`;
+const OrdMedPill = styled.div`
+  padding:3px 10px;border-radius:999px;background:#eff6ff;border:1px solid #bfdbfe;
+  font-size:11px;font-weight:700;color:#1d4ed8;white-space:nowrap;flex-shrink:0;
+`;
+
+const OrdNotes = styled.div`
+  font-size:12.5px;font-weight:600;color:#475569;background:#fafafa;
+  border:1px solid #f1f5f9;border-radius:10px;padding:10px 12px;margin-bottom:12px;
+  line-height:1.5;
+`;
+
+const OrdCardFoot = styled.div`
+  padding:12px 20px;border-top:1px solid #f1f5f9;
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;
+`;
+
+const OrdDateBadge = styled.div`font-size:11.5px;font-weight:600;color:#64748b;display:flex;align-items:center;gap:5px;`;
+
+const OrdDispensedBadge = styled.div`
+  padding:4px 12px;border-radius:999px;
+  background:${p=>p.$dispensed?"#dcfce7":"#fef9c3"};
+  color:${p=>p.$dispensed?"#166534":"#854d0e"};
+  border:1px solid ${p=>p.$dispensed?"#bbf7d0":"#fde68a"};
+  font-size:11px;font-weight:700;
+`;
+
+const OrdDelBtn = styled.button`
+  width:32px;height:32px;border-radius:8px;border:1.5px solid #fca5a5;
+  background:#fff;color:#ef4444;display:flex;align-items:center;justify-content:center;cursor:pointer;
+  &:hover{background:#fef2f2;}
+  &:disabled{opacity:.4;cursor:default;}
+`;
+
+/* ─────────────────────────────────────────────
    HELPERS
 ───────────────────────────────────────────── */
 const initials = (name) =>
@@ -1112,16 +1247,27 @@ export default function ProfessionalDashboard() {
 
   // Saved PDFs list
   const [savedPdfs,     setSavedPdfs]     = useState([]);
-  const [loadingPdfs,   setLoadingPdfs]   = useState(false);
   const [deletingPdfId, setDeletingPdfId] = useState(null);
 
-  // Chat (inside dossier panel)
-  const [chatTab,       setChatTab]       = useState("dossier"); // "dossier" | "chat"
+  // Panel tabs
+  const [chatTab,       setChatTab]       = useState("dossier"); // "dossier" | "pdfs" | "ordonnance" | "chat"
+
+  // Chat
   const [chatMessages,  setChatMessages]  = useState([]);
   const [chatInput,     setChatInput]     = useState("");
   const [chatSending,   setChatSending]   = useState(false);
   const chatBottomRef                     = React.useRef(null);
   const chatPollRef                       = React.useRef(null);
+
+  // Prescriptions
+  const [prescriptions,          setPrescriptions]          = useState([]);
+  const [loadingPrescriptions,   setLoadingPrescriptions]   = useState(false);
+  const [prescriptionForm,       setPrescriptionForm]       = useState(false);
+  const [prescriptionMeds,       setPrescriptionMeds]       = useState([{ name: "", dosage: "", duration: "", instructions: "" }]);
+  const [prescriptionNotes,      setPrescriptionNotes]      = useState("");
+  const [creatingPrescription,   setCreatingPrescription]   = useState(false);
+  const [deletingPrescriptionId, setDeletingPrescriptionId] = useState(null);
+  const [prescriptionQrCodes,    setPrescriptionQrCodes]    = useState({});
 
   /* ── Load data ── */
   useEffect(() => {
@@ -1162,6 +1308,23 @@ export default function ProfessionalDashboard() {
     finally { setActing(null); }
   }, []);
 
+  /* ── Load prescriptions ── */
+  const loadPrescriptions = useCallback(async (consultId) => {
+    setLoadingPrescriptions(true);
+    try {
+      const res = await apiRequest(`/professionals/consultations/${consultId}/prescriptions`, { auth: true });
+      const presc = res.data ?? [];
+      setPrescriptions(presc);
+      const qrMap = {};
+      for (const p of presc) {
+        const url = `${window.location.origin}/pharmacie/verifier/${p.id}?token=${p.verifyToken}`;
+        try { qrMap[p.id] = await QRCode.toDataURL(url, { width: 180, margin: 1 }); } catch { /* skip */ }
+      }
+      setPrescriptionQrCodes(qrMap);
+    } catch { /* silent */ }
+    finally { setLoadingPrescriptions(false); }
+  }, []);
+
   /* ── Open consultation dossier ── */
   const handleOpenConsult = useCallback(async (consult) => {
     setLoadingDossier(true);
@@ -1169,6 +1332,9 @@ export default function ProfessionalDashboard() {
     setChatTab("dossier");
     setChatMessages([]);
     setSavedPdfs([]);
+    setPrescriptions([]);
+    setPrescriptionQrCodes({});
+    setPrescriptionForm(false);
     if (chatPollRef.current) { clearInterval(chatPollRef.current); chatPollRef.current = null; }
     try {
       const [dossierRes, pdfRes] = await Promise.all([
@@ -1179,12 +1345,16 @@ export default function ProfessionalDashboard() {
       setSavedPdfs(pdfRes.data ?? []);
     } catch { setOpenConsult({ consultation: consult, profile: null }); }
     finally { setLoadingDossier(false); }
-  }, []);
+    loadPrescriptions(consult.id);
+  }, [loadPrescriptions]);
 
   const handleCloseConsult = useCallback(() => {
     setOpenConsult(null);
     setChatMessages([]);
     setChatTab("dossier");
+    setPrescriptions([]);
+    setPrescriptionQrCodes({});
+    setPrescriptionForm(false);
     if (chatPollRef.current) { clearInterval(chatPollRef.current); chatPollRef.current = null; }
   }, []);
 
@@ -1305,6 +1475,53 @@ export default function ProfessionalDashboard() {
       setChatMessages((prev) => [...prev, res.data]);
     } catch { setChatInput(text); }
     finally { setChatSending(false); }
+  };
+
+  /* ── Create prescription ── */
+  const handleCreatePrescription = async () => {
+    if (!openConsult || creatingPrescription) return;
+    const validMeds = prescriptionMeds.filter((m) => m.name.trim());
+    if (validMeds.length === 0) { alert("Ajoutez au moins un médicament."); return; }
+    setCreatingPrescription(true);
+    const c = openConsult.consultation;
+    const p = openConsult.profile;
+    try {
+      const res = await apiRequest(`/professionals/consultations/${c.id}/prescriptions`, {
+        method: "POST",
+        auth: true,
+        body: {
+          patientId:               c.patientId,
+          patientName:             p?.fullName || c.patientName || "",
+          patientDob:              p?.dateOfBirth || undefined,
+          professionalName:        auth?.professionalProfile?.officialFullName || auth?.profile?.fullName || userName,
+          professionalSpecialty:   auth?.professionalProfile?.jobTitle || jobTitle,
+          professionalOrderNumber: auth?.professionalProfile?.medicalOrderNumber || "",
+          professionalWorkplace:   auth?.professionalProfile?.hospitalName || auth?.professionalProfile?.workplaceAddress || "",
+          medications:             validMeds,
+          notes:                   prescriptionNotes.trim() || undefined,
+        },
+      });
+      const newPresc = res.data;
+      let qrDataUrl = "";
+      const qrUrl = `${window.location.origin}/pharmacie/verifier/${newPresc.id}?token=${newPresc.verifyToken}`;
+      try { qrDataUrl = await QRCode.toDataURL(qrUrl, { width: 180, margin: 1 }); } catch { /* skip */ }
+      setPrescriptions((prev) => [newPresc, ...prev]);
+      setPrescriptionQrCodes((prev) => ({ ...prev, [newPresc.id]: qrDataUrl }));
+      setPrescriptionForm(false);
+      setPrescriptionMeds([{ name: "", dosage: "", duration: "", instructions: "" }]);
+      setPrescriptionNotes("");
+    } catch (e) { alert(e.message); }
+    finally { setCreatingPrescription(false); }
+  };
+
+  const handleDeletePrescription = async (id) => {
+    setDeletingPrescriptionId(id);
+    try {
+      await apiRequest(`/professionals/consultations/prescriptions/${id}`, { method: "DELETE", auth: true });
+      setPrescriptions((prev) => prev.filter((pr) => pr.id !== id));
+      setPrescriptionQrCodes((prev) => { const n = { ...prev }; delete n[id]; return n; });
+    } catch { /* silent */ }
+    finally { setDeletingPrescriptionId(null); }
   };
 
   const myId = auth?.user?.id;
@@ -1583,6 +1800,174 @@ export default function ProfessionalDashboard() {
     );
   };
 
+  const renderOrdonnanceTab = () => {
+    if (loadingPrescriptions) return (
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", padding: "60px 0" }}>
+        <Spinner $size={32}/>
+      </div>
+    );
+
+    const c = openConsult?.consultation;
+
+    return (
+      <OrdWrap>
+        {!prescriptionForm && (
+          <NewOrdBtn onClick={() => {
+            setPrescriptionForm(true);
+            setPrescriptionMeds([{ name: "", dosage: "", duration: "", instructions: "" }]);
+            setPrescriptionNotes("");
+          }}>
+            <Plus size={15}/> Nouvelle ordonnance
+          </NewOrdBtn>
+        )}
+
+        {prescriptionForm && (
+          <OrdFormCard>
+            <OrdFormTitle>Nouvelle ordonnance numérique</OrdFormTitle>
+
+            <div style={{ marginBottom: 12 }}>
+              <FieldLabel>Médicaments prescrits</FieldLabel>
+              {prescriptionMeds.map((med, i) => (
+                <MedRowWrap key={i}>
+                  <OrdInput
+                    placeholder="Nom du médicament *"
+                    value={med.name}
+                    onChange={(e) => setPrescriptionMeds((prev) => prev.map((m, j) => j === i ? { ...m, name: e.target.value } : m))}
+                  />
+                  <OrdInput
+                    placeholder="Dosage (ex: 500mg)"
+                    value={med.dosage}
+                    onChange={(e) => setPrescriptionMeds((prev) => prev.map((m, j) => j === i ? { ...m, dosage: e.target.value } : m))}
+                  />
+                  <OrdInput
+                    placeholder="Durée (ex: 7 jours)"
+                    value={med.duration}
+                    onChange={(e) => setPrescriptionMeds((prev) => prev.map((m, j) => j === i ? { ...m, duration: e.target.value } : m))}
+                  />
+                  <OrdInput
+                    placeholder="Instructions (optionnel)"
+                    value={med.instructions}
+                    onChange={(e) => setPrescriptionMeds((prev) => prev.map((m, j) => j === i ? { ...m, instructions: e.target.value } : m))}
+                  />
+                  <RemoveMedBtn onClick={() => setPrescriptionMeds((prev) => prev.filter((_, j) => j !== i))}>
+                    <X size={14}/>
+                  </RemoveMedBtn>
+                </MedRowWrap>
+              ))}
+              <AddMedBtn onClick={() => setPrescriptionMeds((prev) => [...prev, { name: "", dosage: "", duration: "", instructions: "" }])}>
+                <Plus size={13}/> Ajouter un médicament
+              </AddMedBtn>
+            </div>
+
+            <div style={{ marginBottom: 4 }}>
+              <FieldLabel>Notes / Instructions générales</FieldLabel>
+              <OrdTextarea
+                placeholder="Recommandations, posologie générale, consignes particulières…"
+                value={prescriptionNotes}
+                onChange={(e) => setPrescriptionNotes(e.target.value)}
+              />
+            </div>
+
+            <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+              <OrdSubmitBtn
+                disabled={creatingPrescription || prescriptionMeds.every((m) => !m.name.trim())}
+                onClick={handleCreatePrescription}
+              >
+                {creatingPrescription
+                  ? <><Spinner $size={13} $light/> Émission…</>
+                  : <><ScrollText size={15}/> Émettre l'ordonnance</>
+                }
+              </OrdSubmitBtn>
+              <button
+                onClick={() => setPrescriptionForm(false)}
+                style={{ padding: "10px 16px", background: "none", border: "1.5px solid #e2e8f0", borderRadius: 10, fontSize: 13, fontWeight: 700, color: "#64748b", cursor: "pointer" }}
+              >
+                Annuler
+              </button>
+            </div>
+          </OrdFormCard>
+        )}
+
+        {prescriptions.length === 0 && !prescriptionForm && (
+          <div style={{ textAlign: "center", padding: "40px 20px", color: "#94a3b8" }}>
+            <ScrollText size={36} style={{ opacity: .3, display: "block", margin: "0 auto 12px" }}/>
+            <div style={{ fontSize: 14, fontWeight: 700, color: "#334155" }}>Aucune ordonnance émise</div>
+            <div style={{ fontSize: 13, marginTop: 4 }}>Créez la première ordonnance numérique pour ce patient.</div>
+          </div>
+        )}
+
+        {prescriptions.map((presc) => {
+          const qrUrl = prescriptionQrCodes[presc.id];
+          return (
+            <OrdCard key={presc.id}>
+              <OrdCardTop>
+                <OrdCardInfo>
+                  <OrdCardTitle>Ordonnance médicale — SERO</OrdCardTitle>
+                  <OrdCardName>{presc.patientName || c?.patientName || "Patient"}</OrdCardName>
+                  {presc.patientDob && <OrdCardSub>Né(e) le {formatDate(presc.patientDob)}</OrdCardSub>}
+                </OrdCardInfo>
+                {qrUrl && (
+                  <OrdQrWrap>
+                    <img src={qrUrl} alt="QR Code ordonnance" style={{ width: 88, height: 88, display: "block" }}/>
+                    <OrdQrLabel>Vérifiable<br/>en pharmacie</OrdQrLabel>
+                  </OrdQrWrap>
+                )}
+              </OrdCardTop>
+
+              <OrdCardBody>
+                <OrdProfRow>
+                  <OrdProfItem><OrdProfLabel>Dr.</OrdProfLabel>{presc.professionalName}</OrdProfItem>
+                  {presc.professionalSpecialty    && <OrdProfItem><OrdProfLabel>Spécialité</OrdProfLabel>{presc.professionalSpecialty}</OrdProfItem>}
+                  {presc.professionalOrderNumber  && <OrdProfItem><OrdProfLabel>N° Ordre</OrdProfLabel>{presc.professionalOrderNumber}</OrdProfItem>}
+                  {presc.professionalWorkplace    && <OrdProfItem><OrdProfLabel>Établissement</OrdProfLabel>{presc.professionalWorkplace}</OrdProfItem>}
+                </OrdProfRow>
+
+                <FieldLabel>Médicaments prescrits</FieldLabel>
+                <OrdMedTable>
+                  {(presc.medications ?? []).map((med, i) => (
+                    <OrdMedRow key={i}>
+                      <div style={{ flex: 1, minWidth: 120 }}>
+                        <OrdMedName>{med.name}</OrdMedName>
+                        {med.instructions && <OrdMedDetail>{med.instructions}</OrdMedDetail>}
+                      </div>
+                      {med.dosage   && <OrdMedPill>{med.dosage}</OrdMedPill>}
+                      {med.duration && <OrdMedPill style={{ background: "#f0fdf4", borderColor: "#bbf7d0", color: "#166534" }}>{med.duration}</OrdMedPill>}
+                    </OrdMedRow>
+                  ))}
+                </OrdMedTable>
+
+                {presc.notes && (
+                  <>
+                    <FieldLabel>Notes</FieldLabel>
+                    <OrdNotes>{presc.notes}</OrdNotes>
+                  </>
+                )}
+              </OrdCardBody>
+
+              <OrdCardFoot>
+                <OrdDateBadge>
+                  <Calendar size={12}/> {formatDate(presc.issuedAt) || formatDate(presc.createdAt)}
+                </OrdDateBadge>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <OrdDispensedBadge $dispensed={presc.dispensed}>
+                    {presc.dispensed ? "✓ Délivrée" : "En attente de délivrance"}
+                  </OrdDispensedBadge>
+                  <OrdDelBtn
+                    disabled={deletingPrescriptionId === presc.id}
+                    onClick={() => handleDeletePrescription(presc.id)}
+                    title="Supprimer l'ordonnance"
+                  >
+                    {deletingPrescriptionId === presc.id ? <Spinner $size={12}/> : <Trash2 size={14}/>}
+                  </OrdDelBtn>
+                </div>
+              </OrdCardFoot>
+            </OrdCard>
+          );
+        })}
+      </OrdWrap>
+    );
+  };
+
   const renderPdfModal = () => {
     if (!pdfModal) return null;
     return (
@@ -1688,6 +2073,9 @@ export default function ProfessionalDashboard() {
               <PanelTab $active={chatTab === "pdfs"} onClick={() => setChatTab("pdfs")}>
                 <Folder size={14}/> PDFs {savedPdfs.length > 0 && `(${savedPdfs.length})`}
               </PanelTab>
+              <PanelTab $active={chatTab === "ordonnance"} onClick={() => setChatTab("ordonnance")}>
+                <ScrollText size={14}/> Ordonnances {prescriptions.length > 0 && `(${prescriptions.length})`}
+              </PanelTab>
               <PanelTab $active={chatTab === "chat"} onClick={openChatTab}>
                 <MessageSquare size={14}/> Chat
               </PanelTab>
@@ -1738,6 +2126,12 @@ export default function ProfessionalDashboard() {
                     ))}
                   </PdfListWrap>
                 )}
+              </DossierScroll>
+            )}
+
+            {chatTab === "ordonnance" && (
+              <DossierScroll>
+                {renderOrdonnanceTab()}
               </DossierScroll>
             )}
 

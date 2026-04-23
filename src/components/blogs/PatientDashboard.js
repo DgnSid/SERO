@@ -1,3 +1,5 @@
+import jsPDF from "jspdf";
+import QRCode from "qrcode";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import styled, { keyframes } from "styled-components";
 import {
@@ -10,6 +12,7 @@ import {
   CheckCircle2,
   ChevronRight,
   ClipboardList,
+  Download,
   FileText,
   Folder,
   Heart,
@@ -19,6 +22,7 @@ import {
   Navigation,
   Pill,
   Plus,
+  ScrollText,
   Search,
   Send,
   Stethoscope,
@@ -1243,6 +1247,90 @@ const ChatOpenBtn = styled.button`
   &:hover{filter:brightness(1.1);}
 `;
 
+/* ─── Prescriptions ─── */
+const PrescWrap = styled.div`display:flex;flex-direction:column;gap:16px;`;
+
+const PrescSectionTitle = styled.div`
+  font-size:11px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.7px;
+  margin:4px 0 -4px;
+`;
+
+const PrescCard = styled.div`
+  background:#fff;border-radius:18px;border:1.5px solid #e2e8f0;
+  overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.05);
+`;
+
+const PrescCardTop = styled.div`
+  background:linear-gradient(135deg,#0f172a,#1e3a5f);
+  padding:16px 20px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;
+`;
+
+const PrescCardInfo = styled.div`flex:1;`;
+const PrescCardLabel = styled.div`font-size:10px;font-weight:700;color:rgba(148,163,184,.8);text-transform:uppercase;letter-spacing:.6px;margin-bottom:4px;`;
+const PrescCardName = styled.div`font-size:16px;font-weight:900;color:#fff;margin-bottom:2px;`;
+const PrescCardSub = styled.div`font-size:12px;font-weight:600;color:rgba(226,232,240,.7);`;
+
+const PrescQrBox = styled.div`
+  background:rgba(255,255,255,.07);border-radius:12px;padding:8px;
+  display:flex;flex-direction:column;align-items:center;gap:4px;flex-shrink:0;
+`;
+const PrescQrLabel = styled.div`font-size:9px;font-weight:700;color:rgba(148,163,184,.7);text-transform:uppercase;letter-spacing:.4px;text-align:center;`;
+
+const PrescCardBody = styled.div`padding:16px 20px;`;
+const PrescProfRow = styled.div`
+  display:flex;gap:12px;flex-wrap:wrap;padding:10px 12px;
+  background:#f8fafc;border-radius:10px;border:1px solid #f1f5f9;margin-bottom:14px;
+`;
+const PrescProfItem = styled.div`font-size:12px;font-weight:600;color:#475569;`;
+const PrescProfLbl = styled.span`font-weight:700;color:#94a3b8;font-size:11px;text-transform:uppercase;margin-right:4px;`;
+
+const PrescMedList = styled.div`display:flex;flex-direction:column;gap:6px;margin-bottom:12px;`;
+const PrescMedItem = styled.div`
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  padding:10px 12px;background:#f8fafc;border:1px solid #f1f5f9;border-radius:10px;
+`;
+const PrescMedName = styled.div`font-size:13.5px;font-weight:800;color:#1e293b;flex:1;min-width:100px;`;
+const PrescMedSub = styled.div`font-size:11.5px;font-weight:600;color:#64748b;margin-top:1px;`;
+const PrescMedBadge = styled.div`
+  padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap;flex-shrink:0;
+`;
+
+const PrescNotes = styled.div`
+  font-size:12.5px;font-weight:600;color:#475569;background:#fafafa;
+  border:1px solid #f1f5f9;border-radius:10px;padding:10px 12px;margin-bottom:12px;line-height:1.5;
+`;
+
+const PrescCardFoot = styled.div`
+  padding:12px 20px;border-top:1px solid #f1f5f9;
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;
+`;
+
+const PrescDateBadge = styled.div`font-size:11.5px;font-weight:600;color:#94a3b8;display:flex;align-items:center;gap:5px;`;
+
+const DownloadPdfBtn = styled.button`
+  display:flex;align-items:center;gap:6px;padding:8px 16px;
+  background:linear-gradient(135deg,#0f766e,#14b8a6);color:#fff;
+  border:none;border-radius:10px;font-size:12.5px;font-weight:800;cursor:pointer;
+  transition:filter .15s,transform .15s;
+  &:hover:not(:disabled){filter:brightness(1.08);transform:translateY(-1px);}
+  &:disabled{opacity:.5;cursor:not-allowed;}
+`;
+
+const PrescHistCard = styled.div`
+  background:#fff;border-radius:14px;border:1.5px solid #e2e8f0;
+  padding:14px 18px;display:flex;align-items:center;gap:14px;
+  box-shadow:0 1px 3px rgba(0,0,0,.03);
+`;
+const PrescHistIcon = styled.div`
+  width:38px;height:38px;border-radius:10px;
+  background:#f0fdf4;border:1px solid #bbf7d0;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+`;
+const PrescHistBody = styled.div`flex:1;min-width:0;`;
+const PrescHistName = styled.div`font-size:13.5px;font-weight:800;color:#1e293b;`;
+const PrescHistSub = styled.div`font-size:12px;font-weight:600;color:#64748b;margin-top:2px;`;
+const PrescHistDate = styled.div`font-size:11px;font-weight:600;color:#94a3b8;margin-top:2px;`;
+
 /* ─── Chat panel ─── */
 const ChatOverlay = styled.div`
   position:fixed;inset:0;z-index:500;display:flex;align-items:center;justify-content:center;
@@ -1500,6 +1588,32 @@ export default function PatientDashboard() {
       setLocStatus("unavailable");
     }
   };
+
+  /* ── Prescriptions ── */
+  const [prescriptions,       setPrescriptions]       = useState([]);
+  const [loadingPrescriptions,setLoadingPrescriptions]= useState(false);
+  const [prescQrCodes,        setPrescQrCodes]        = useState({});
+  const [downloadingPrescId,  setDownloadingPrescId]  = useState(null);
+
+  const fetchPrescriptions = useCallback(async () => {
+    setLoadingPrescriptions(true);
+    try {
+      const res = await apiRequest("/patients/prescriptions", { auth: true });
+      const presc = res.data ?? [];
+      console.log("[prescriptions] fetched:", presc.length, presc);
+      setPrescriptions(presc);
+      const qrMap = {};
+      for (const p of presc) {
+        if (!p.dispensed) {
+          const url = `${window.location.origin}/pharmacie/verifier/${p.id}?token=${p.verifyToken}`;
+          try { qrMap[p.id] = await QRCode.toDataURL(url, { width: 200, margin: 1 }); } catch { /* skip */ }
+        }
+      }
+      setPrescQrCodes(qrMap);
+    } catch (err) {
+      console.error("[prescriptions] fetch error:", err);
+    } finally { setLoadingPrescriptions(false); }
+  }, []);
 
   /* ── Consultation history ── */
   const fetchHistory = useCallback(async () => {
@@ -1782,6 +1896,292 @@ export default function PatientDashboard() {
     refused:   "Demande rejetée",
     cancelled: "Annulée",
   }[s] || s);
+
+  /* ── Download prescription PDF ── */
+  const handleDownloadPrescriptionPdf = async (presc) => {
+    setDownloadingPrescId(presc.id);
+    try {
+      const qrDataUrl = prescQrCodes[presc.id];
+      const doc = new jsPDF({ unit: "mm", format: "a4" });
+      const W = doc.internal.pageSize.getWidth();
+      const M = 18;
+
+      const fmtDate = (iso) => {
+        if (!iso) return "";
+        try { return new Date(iso).toLocaleDateString("fr-FR", { day:"2-digit", month:"long", year:"numeric" }); }
+        catch { return iso; }
+      };
+
+      // Header bar
+      doc.setFillColor(15, 23, 42);
+      doc.rect(0, 0, W, 46, "F");
+      doc.setFillColor(20, 184, 166);
+      doc.circle(W - 12, 12, 28, "F");
+
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(22);
+      doc.setTextColor(255, 255, 255);
+      doc.text("SERO", M, 20);
+      doc.setFontSize(9);
+      doc.setTextColor(148, 163, 184);
+      doc.text("Ordonnance numérique sécurisée", M, 28);
+      doc.setFontSize(8);
+      doc.text(`Émise le ${fmtDate(presc.issuedAt || presc.createdAt)}`, M, 36);
+
+      // QR code top-right
+      if (qrDataUrl) {
+        doc.addImage(qrDataUrl, "PNG", W - M - 52, 52, 52, 52);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(7);
+        doc.setTextColor(148, 163, 184);
+        doc.text("Vérifiable", W - M - 26, 108, { align: "center" });
+        doc.text("en pharmacie", W - M - 26, 113, { align: "center" });
+      }
+
+      let y = 58;
+
+      // Doctor block
+      doc.setFillColor(248, 250, 252);
+      doc.roundedRect(M, y, W - M * 2 - 60, 30, 2.5, 2.5, "F");
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(7.5);
+      doc.setTextColor(148, 163, 184);
+      doc.text("PRESCRIT PAR", M + 4, y + 7);
+      doc.setFontSize(12);
+      doc.setTextColor(15, 23, 42);
+      doc.text(`Dr. ${presc.professionalName}`, M + 4, y + 15);
+      if (presc.professionalSpecialty) {
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(9);
+        doc.setTextColor(100, 116, 139);
+        doc.text(presc.professionalSpecialty, M + 4, y + 22);
+      }
+      if (presc.professionalOrderNumber) {
+        doc.setFontSize(8);
+        doc.setTextColor(148, 163, 184);
+        doc.text(`N° Ordre: ${presc.professionalOrderNumber}`, M + 4, y + 28);
+      }
+      y += 38;
+
+      // Patient block
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(7.5);
+      doc.setTextColor(148, 163, 184);
+      doc.text("PATIENT", M, y);
+      y += 5;
+      doc.setFontSize(14);
+      doc.setTextColor(15, 23, 42);
+      doc.text(presc.patientName, M, y);
+      y += 6;
+      if (presc.patientDob) {
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(9.5);
+        doc.setTextColor(100, 116, 139);
+        doc.text(`Né(e) le ${fmtDate(presc.patientDob)}`, M, y);
+        y += 6;
+      }
+      y += 6;
+
+      // Divider
+      doc.setDrawColor(225, 232, 240);
+      doc.setLineWidth(0.3);
+      doc.line(M, y, W - M, y);
+      y += 7;
+
+      // Medications
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(7.5);
+      doc.setTextColor(148, 163, 184);
+      doc.text("MÉDICAMENTS PRESCRITS", M, y);
+      y += 6;
+
+      for (const med of (presc.medications ?? [])) {
+        const hasInstr = !!med.instructions;
+        const boxH = hasInstr ? 18 : 14;
+        doc.setFillColor(248, 250, 252);
+        doc.roundedRect(M, y, W - M * 2, boxH, 2, 2, "F");
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(11);
+        doc.setTextColor(30, 41, 59);
+        doc.text(med.name, M + 4, y + 7);
+        const detail = [med.dosage, med.duration].filter(Boolean).join(" — ");
+        if (detail) {
+          doc.setFont("helvetica", "normal");
+          doc.setFontSize(9);
+          doc.setTextColor(100, 116, 139);
+          doc.text(detail, M + 4, y + 13);
+        }
+        if (med.instructions) {
+          doc.setFontSize(8.5);
+          doc.setTextColor(148, 163, 184);
+          doc.text(med.instructions, M + 4, y + 17);
+        }
+        y += boxH + 4;
+      }
+
+      // Notes
+      if (presc.notes) {
+        y += 2;
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(7.5);
+        doc.setTextColor(148, 163, 184);
+        doc.text("NOTES", M, y);
+        y += 5;
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(9.5);
+        doc.setTextColor(71, 85, 105);
+        const lines = doc.splitTextToSize(presc.notes, W - M * 2);
+        lines.forEach((l) => { doc.text(l, M, y); y += 5.5; });
+      }
+
+      // Footer
+      doc.setFillColor(15, 23, 42);
+      doc.rect(0, 282, W, 15, "F");
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8);
+      doc.setTextColor(148, 163, 184);
+      doc.text("SERO — Document médical sécurisé", M, 291);
+      doc.text(`ID: ${presc.id.slice(0, 8)}…`, W - M, 291, { align: "right" });
+
+      const safeName = (presc.patientName || "patient").replace(/\s+/g, "-");
+      const safeDate = fmtDate(presc.issuedAt || presc.createdAt).replace(/\s/g, "-");
+      doc.save(`ordonnance-${safeName}-${safeDate}.pdf`);
+    } finally {
+      setDownloadingPrescId(null);
+    }
+  };
+
+  /* ── Render prescriptions tab ── */
+  const renderPrescriptions = () => {
+    if (loadingPrescriptions) return (
+      <div style={{ display: "flex", justifyContent: "center", padding: "40px 0" }}>
+        <Spinner style={{ width: 28, height: 28 }}/>
+      </div>
+    );
+
+    const active  = prescriptions.filter((p) => !p.dispensed);
+    const history = prescriptions.filter((p) => p.dispensed);
+
+    if (prescriptions.length === 0) return (
+      <div style={{ textAlign: "center", padding: "50px 20px", color: "#94a3b8" }}>
+        <ScrollText size={36} style={{ marginBottom: 12, opacity: .35 }}/>
+        <div style={{ fontSize: 14, fontWeight: 700, color: "#334155" }}>Aucune ordonnance reçue</div>
+        <div style={{ fontSize: 13, marginTop: 4 }}>Vos ordonnances émises par votre médecin apparaîtront ici.</div>
+      </div>
+    );
+
+    return (
+      <PrescWrap>
+        {active.length > 0 && (
+          <>
+            <PrescSectionTitle>Ordonnances actives ({active.length})</PrescSectionTitle>
+            {active.map((presc) => {
+              const qr = prescQrCodes[presc.id];
+              return (
+                <PrescCard key={presc.id}>
+                  <PrescCardTop>
+                    <PrescCardInfo>
+                      <PrescCardLabel>Ordonnance médicale — SERO</PrescCardLabel>
+                      <PrescCardName>Dr. {presc.professionalName}</PrescCardName>
+                      {presc.professionalSpecialty && <PrescCardSub>{presc.professionalSpecialty}</PrescCardSub>}
+                    </PrescCardInfo>
+                    {qr && (
+                      <PrescQrBox>
+                        <img src={qr} alt="QR ordonnance" style={{ width: 96, height: 96, display: "block" }}/>
+                        <PrescQrLabel>À présenter<br/>en pharmacie</PrescQrLabel>
+                      </PrescQrBox>
+                    )}
+                  </PrescCardTop>
+
+                  <PrescCardBody>
+                    <PrescProfRow>
+                      {presc.professionalOrderNumber && <PrescProfItem><PrescProfLbl>N° Ordre</PrescProfLbl>{presc.professionalOrderNumber}</PrescProfItem>}
+                      {presc.professionalWorkplace   && <PrescProfItem><PrescProfLbl>Établissement</PrescProfLbl>{presc.professionalWorkplace}</PrescProfItem>}
+                    </PrescProfRow>
+
+                    <div style={{ fontSize: 10, fontWeight: 700, color: "#94a3b8", textTransform: "uppercase", letterSpacing: ".6px", marginBottom: 8 }}>
+                      Médicaments prescrits
+                    </div>
+                    <PrescMedList>
+                      {(presc.medications ?? []).map((med, i) => (
+                        <PrescMedItem key={i}>
+                          <Pill size={16} color="#6366f1" style={{ flexShrink: 0 }}/>
+                          <div style={{ flex: 1 }}>
+                            <PrescMedName>{med.name}</PrescMedName>
+                            {med.instructions && <PrescMedSub>{med.instructions}</PrescMedSub>}
+                          </div>
+                          {med.dosage   && <PrescMedBadge style={{ background: "#eff6ff", border: "1px solid #bfdbfe", color: "#1d4ed8" }}>{med.dosage}</PrescMedBadge>}
+                          {med.duration && <PrescMedBadge style={{ background: "#f0fdf4", border: "1px solid #bbf7d0", color: "#166534" }}>{med.duration}</PrescMedBadge>}
+                        </PrescMedItem>
+                      ))}
+                    </PrescMedList>
+
+                    {presc.notes && (
+                      <>
+                        <div style={{ fontSize: 10, fontWeight: 700, color: "#94a3b8", textTransform: "uppercase", letterSpacing: ".6px", marginBottom: 6 }}>Notes</div>
+                        <PrescNotes>{presc.notes}</PrescNotes>
+                      </>
+                    )}
+                  </PrescCardBody>
+
+                  <PrescCardFoot>
+                    <PrescDateBadge>
+                      <Calendar size={12}/>
+                      {new Date(presc.issuedAt || presc.createdAt).toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" })}
+                    </PrescDateBadge>
+                    <DownloadPdfBtn
+                      disabled={downloadingPrescId === presc.id}
+                      onClick={() => handleDownloadPrescriptionPdf(presc)}
+                    >
+                      {downloadingPrescId === presc.id
+                        ? <><Spinner style={{ width: 12, height: 12 }}/> Génération…</>
+                        : <><Download size={14}/> Télécharger PDF</>
+                      }
+                    </DownloadPdfBtn>
+                  </PrescCardFoot>
+                </PrescCard>
+              );
+            })}
+          </>
+        )}
+
+        {history.length > 0 && (
+          <>
+            <PrescSectionTitle style={{ marginTop: active.length > 0 ? 8 : 0 }}>
+              Historique — Délivrées ({history.length})
+            </PrescSectionTitle>
+            {history.map((presc) => (
+              <PrescHistCard key={presc.id}>
+                <PrescHistIcon>
+                  <CheckCircle2 size={18} color="#16a34a"/>
+                </PrescHistIcon>
+                <PrescHistBody>
+                  <PrescHistName>Dr. {presc.professionalName}</PrescHistName>
+                  <PrescHistSub>
+                    {(presc.medications ?? []).map((m) => m.name).join(", ") || "Ordonnance"}
+                  </PrescHistSub>
+                  <PrescHistDate>
+                    <Calendar size={10} style={{ verticalAlign: "middle", marginRight: 3 }}/>
+                    {new Date(presc.issuedAt || presc.createdAt).toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" })}
+                  </PrescHistDate>
+                </PrescHistBody>
+                <DownloadPdfBtn
+                  disabled={downloadingPrescId === presc.id}
+                  onClick={() => handleDownloadPrescriptionPdf(presc)}
+                  style={{ padding: "7px 12px", fontSize: 12 }}
+                >
+                  {downloadingPrescId === presc.id
+                    ? <Spinner style={{ width: 11, height: 11 }}/>
+                    : <Download size={13}/>
+                  }
+                </DownloadPdfBtn>
+              </PrescHistCard>
+            ))}
+          </>
+        )}
+      </PrescWrap>
+    );
+  };
 
   const renderRequests = () => {
     if (loadingHistory) return (
@@ -2168,6 +2568,9 @@ export default function PatientDashboard() {
             <MainNavBtn $active={activeTab==="requests"} onClick={()=>{ setActiveTab("requests"); fetchHistory(); }}>
               <ClipboardList size={14}/> Mes demandes
             </MainNavBtn>
+            <MainNavBtn $active={activeTab==="prescriptions"} onClick={()=>{ setActiveTab("prescriptions"); fetchPrescriptions(); }}>
+              <ScrollText size={14}/> Mes ordonnances
+            </MainNavBtn>
           </NavGroup>
 
           {activeTab === "info" && (
@@ -2215,6 +2618,14 @@ export default function PatientDashboard() {
                   <div style={{fontSize:13,fontWeight:600,color:"#64748b"}}>Historique de toutes vos demandes envoyées aux spécialistes.</div>
                 </div>
                 {renderRequests()}
+              </div>
+            ) : activeTab === "prescriptions" ? (
+              <div style={{padding:"28px 24px"}}>
+                <div style={{marginBottom:20}}>
+                  <div style={{fontSize:18,fontWeight:800,color:"#0f172a",marginBottom:4}}>Mes ordonnances</div>
+                  <div style={{fontSize:13,fontWeight:600,color:"#64748b"}}>Ordonnances actives à présenter en pharmacie, et historique des délivrées.</div>
+                </div>
+                {renderPrescriptions()}
               </div>
             ) : activeTab === "info" ? (
               <>

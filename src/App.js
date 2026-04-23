@@ -116,6 +116,7 @@ import Notifications from "components/blogs/Notifications";
 import ForgotPassword from "components/blogs/ForgotPassword";
 import ResetPassword from "components/blogs/ResetPassword";
 import ProfessionalOnboarding from "components/blogs/ProfessionalOnboarding";
+import PharmacyVerify from "components/blogs/PharmacyVerify";
 import BackgroundAsImageWithCenteredContent from "components/hero/BackgroundAsImageWithCenteredContent";
 import ProtectedRoute from "components/auth/ProtectedRoute";
 import { getStoredAuth } from "utils/auth";
@@ -158,6 +159,7 @@ export default function App() {
           <Route path="/local2" element={<ProtectedRoute><Local2/></ProtectedRoute>} />
           <Route path="/local3" element={<ProtectedRoute><Local3/></ProtectedRoute>} />
           <Route path="/notifications" element={<ProtectedRoute><Notifications/></ProtectedRoute>} />
+          <Route path="/pharmacie/verifier/:id" element={<PharmacyVerify/>} />
 
 
 
