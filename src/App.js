@@ -107,7 +107,6 @@ import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 
 import Connexion from "components/blogs/Connexion";
 import Inscription from "components/blogs/Inscription";
-import Dashboards from "components/blogs/Dashboards";
 import PatientDashboard from "components/blogs/PatientDashboard";
 import ProfessionalDashboard from "components/blogs/ProfessionalDashboard";
 import Local2 from "components/blogs/Local2";

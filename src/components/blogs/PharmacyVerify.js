@@ -5,10 +5,8 @@ import {
   BadgeCheck,
   Calendar,
   CheckCircle2,
-  Loader2,
   Pill,
   ShieldCheck,
-  User,
   XCircle,
 } from "lucide-react";
 import { useParams, useSearchParams } from "react-router-dom";
