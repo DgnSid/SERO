@@ -17,6 +17,7 @@ import {
   Folder,
   LogOut,
   MapPin,
+  Menu,
   MessageSquare,
   Phone,
   Pill,
@@ -109,6 +110,69 @@ const LogoutBtn = styled.button`
 `;
 
 const MainLayout = styled.div`display: flex; flex: 1;`;
+
+const ProHamburgerBtn = styled.button`
+  display: none;
+  @media (max-width: 900px) { display: flex; }
+  align-items: center; justify-content: center;
+  width: 36px; height: 36px;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,.12);
+  background: rgba(255,255,255,.06);
+  color: #94a3b8;
+  cursor: pointer;
+  margin-right: 4px;
+  flex-shrink: 0;
+  &:hover { background: rgba(255,255,255,.14); color: #fff; }
+`;
+
+const ProDrawerOverlay = styled.div`
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  background: rgba(15,23,42,.55);
+  backdrop-filter: blur(3px);
+  animation: ${fadeIn} .2s ease;
+`;
+
+const ProDrawerPanel = styled.div`
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 280px;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  box-shadow: 4px 0 24px rgba(0,0,0,.18);
+  animation: ${slideR} .22s ease;
+  &::-webkit-scrollbar { width: 4px; }
+  &::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 4px; }
+`;
+
+const ProDrawerTop = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 18px 14px;
+  border-bottom: 1px solid #f1f5f9;
+  flex-shrink: 0;
+`;
+
+const ProDrawerLogo = styled.div`
+  font-weight: 900; font-size: 18px; color: #0f172a; letter-spacing: -0.4px;
+  span { color: #14b8a6; }
+`;
+
+const ProDrawerClose = styled.button`
+  width: 32px; height: 32px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #64748b;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  &:hover { background: #fee2e2; border-color: #fca5a5; color: #ef4444; }
+`;
 
 /* ─────────────────────────────────────────────
    SIDEBAR
@@ -1244,6 +1308,7 @@ async function generateDossierPDF(profile, patientName, selectedSections, fileNa
 export default function ProfessionalDashboard() {
   const navigate = useNavigate();
   const [auth]  = useState(() => getStoredAuth());
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [tab, setTab]   = useState("requests"); // "requests" | "consultations"
 
   const [requests,      setRequests]      = useState([]);
@@ -2222,6 +2287,9 @@ export default function ProfessionalDashboard() {
             SE<span>RO</span>
           </Logo>
           <TopRight>
+            <ProHamburgerBtn onClick={() => setMobileMenuOpen(true)} aria-label="Menu">
+              <Menu size={18}/>
+            </ProHamburgerBtn>
             <TopAvatar>{initials(userName)}</TopAvatar>
             <TopName>{userName}</TopName>
             <LogoutBtn onClick={() => { clearAuth(); navigate("/connexion"); }}>
@@ -2229,6 +2297,39 @@ export default function ProfessionalDashboard() {
             </LogoutBtn>
           </TopRight>
         </TopBar>
+
+        {/* ── MOBILE DRAWER ── */}
+        {mobileMenuOpen && (
+          <ProDrawerOverlay onClick={() => setMobileMenuOpen(false)}>
+            <ProDrawerPanel onClick={(e) => e.stopPropagation()}>
+              <ProDrawerTop>
+                <ProDrawerLogo>SE<span>RO</span></ProDrawerLogo>
+                <ProDrawerClose onClick={() => setMobileMenuOpen(false)}><X size={14}/></ProDrawerClose>
+              </ProDrawerTop>
+
+              {/* Profile */}
+              <SideProfile>
+                <SideAvatar>{initials(userName)}</SideAvatar>
+                <SideName>{userName}</SideName>
+                <SideBadge>Professionnel SERO</SideBadge>
+                <SideJobTitle>{jobTitle}</SideJobTitle>
+              </SideProfile>
+
+              {/* Navigation */}
+              <NavGroup>
+                <NavGroupLabel>Navigation</NavGroupLabel>
+                <NavBtn $active={tab === "requests"} onClick={() => { setTab("requests"); setMobileMenuOpen(false); }}>
+                  <ClipboardList size={15}/> Les demandes
+                  {pendingCount > 0 && <NavBadge $urgent>{pendingCount}</NavBadge>}
+                </NavBtn>
+                <NavBtn $active={tab === "consultations"} onClick={() => { setTab("consultations"); setMobileMenuOpen(false); }}>
+                  <Stethoscope size={15}/> Mes consultations
+                  {consultations.length > 0 && <NavBadge>{consultations.length}</NavBadge>}
+                </NavBtn>
+              </NavGroup>
+            </ProDrawerPanel>
+          </ProDrawerOverlay>
+        )}
 
         <MainLayout>
           {/* SIDEBAR */}

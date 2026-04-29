@@ -20,6 +20,7 @@ import {
   Heart,
   LogOut,
   MapPin,
+  Menu,
   MessageSquare,
   Navigation,
   Phone,
@@ -213,6 +214,69 @@ const MainLayout = styled.div`
 /* ─────────────────────────────────────────────
    SIDEBAR
 ───────────────────────────────────────────── */
+const HamburgerBtn = styled.button`
+  display: none;
+  @media (max-width: 900px) { display: flex; }
+  align-items: center; justify-content: center;
+  width: 36px; height: 36px;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,.12);
+  background: rgba(255,255,255,.06);
+  color: #94a3b8;
+  cursor: pointer;
+  margin-right: 4px;
+  flex-shrink: 0;
+  &:hover { background: rgba(255,255,255,.14); color: #fff; }
+`;
+
+const DrawerOverlay = styled.div`
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  background: rgba(15,23,42,.55);
+  backdrop-filter: blur(3px);
+  animation: ${fadeIn} .2s ease;
+`;
+
+const DrawerPanel = styled.div`
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 280px;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  box-shadow: 4px 0 24px rgba(0,0,0,.18);
+  animation: ${slideIn} .22s ease;
+  &::-webkit-scrollbar { width: 4px; }
+  &::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 4px; }
+`;
+
+const DrawerTopBar = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 18px 14px;
+  border-bottom: 1px solid #f1f5f9;
+  flex-shrink: 0;
+`;
+
+const DrawerLogo = styled.div`
+  font-weight: 900; font-size: 18px; color: #0f172a; letter-spacing: -0.4px;
+  span { color: #14b8a6; }
+`;
+
+const DrawerCloseBtn = styled.button`
+  width: 32px; height: 32px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #64748b;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  &:hover { background: #fee2e2; border-color: #fca5a5; color: #ef4444; }
+`;
+
 const Sidebar = styled.aside`
   width: 252px;
   flex-shrink: 0;
@@ -1439,6 +1503,7 @@ const pctMessage = (pct) => {
 export default function PatientDashboard() {
   const navigate = useNavigate();
   const [auth]   = useState(() => getStoredAuth());
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeTab, setActiveTab]       = useState("info");
   const [activeSection, setActiveSection] = useState("identity");
   const [form, setForm] = useState(() => {
@@ -2556,6 +2621,9 @@ export default function PatientDashboard() {
           SE<span>RO</span>
         </Logo>
         <TopRight>
+          <HamburgerBtn onClick={() => setMobileMenuOpen(true)} aria-label="Menu">
+            <Menu size={18}/>
+          </HamburgerBtn>
           <TopAvatar>{initials(userName)}</TopAvatar>
           <TopUserName>{userName}</TopUserName>
           <LogoutBtn onClick={() => { clearAuth(); navigate("/connexion"); }}>
@@ -2563,6 +2631,68 @@ export default function PatientDashboard() {
           </LogoutBtn>
         </TopRight>
       </TopBar>
+
+      {/* ── MOBILE DRAWER ── */}
+      {mobileMenuOpen && (
+        <DrawerOverlay onClick={() => setMobileMenuOpen(false)}>
+          <DrawerPanel onClick={(e) => e.stopPropagation()}>
+            <DrawerTopBar>
+              <DrawerLogo>SE<span>RO</span></DrawerLogo>
+              <DrawerCloseBtn onClick={() => setMobileMenuOpen(false)}><X size={14}/></DrawerCloseBtn>
+            </DrawerTopBar>
+
+            {/* Profile */}
+            <SideProfile>
+              <RingWrap>
+                <CircleProgress pct={pct} size={80} strokeW={6}/>
+                <RingCenter>{initials(userName)}</RingCenter>
+              </RingWrap>
+              <SideUserName>{userName}</SideUserName>
+              <SideUserBadge>Patient SERO</SideUserBadge>
+              <SideProgress><SideProgressBar $pct={pct}/></SideProgress>
+              <SideProgressLabel>{doneSections}/{SECTIONS.length} sections complétées</SideProgressLabel>
+            </SideProfile>
+
+            {/* Main nav */}
+            <NavGroup>
+              <NavGroupLabel>Navigation</NavGroupLabel>
+              <MainNavBtn $active={activeTab==="info"} onClick={()=>{ setActiveTab("info"); setMobileMenuOpen(false); }}>
+                <Heart size={14}/> Mon dossier médical
+              </MainNavBtn>
+              <MainNavBtn $active={activeTab==="consultations"} onClick={()=>{ setActiveTab("consultations"); setMobileMenuOpen(false); }}>
+                <Stethoscope size={14}/> Mes consultations
+              </MainNavBtn>
+              <MainNavBtn $active={activeTab==="requests"} onClick={()=>{ setActiveTab("requests"); fetchHistory(); setMobileMenuOpen(false); }}>
+                <ClipboardList size={14}/> Mes demandes
+              </MainNavBtn>
+              <MainNavBtn $active={activeTab==="prescriptions"} onClick={()=>{ setActiveTab("prescriptions"); fetchPrescriptions(); setMobileMenuOpen(false); }}>
+                <ScrollText size={14}/> Mes ordonnances
+              </MainNavBtn>
+            </NavGroup>
+
+            {/* Section nav (only when on dossier tab) */}
+            {activeTab === "info" && (
+              <>
+                <SectionDivider/>
+                <NavGroup>
+                  <NavGroupLabel>Sections du dossier</NavGroupLabel>
+                  {SECTIONS.map((s) => {
+                    const done = isSectionDone(s, form);
+                    const isActive = activeSection === s.id;
+                    return (
+                      <SectionNavBtn key={s.id} $active={isActive} $color={s.color} onClick={()=>{ setActiveSection(s.id); setMobileMenuOpen(false); }}>
+                        <SectionNavIconBox $active={isActive} $color={s.color}><s.Icon size={12}/></SectionNavIconBox>
+                        <span style={{flex:1,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{s.label}</span>
+                        <SectionNavCheck $done={done}>{done && <CheckCircle2 size={10} color="#fff"/>}</SectionNavCheck>
+                      </SectionNavBtn>
+                    );
+                  })}
+                </NavGroup>
+              </>
+            )}
+          </DrawerPanel>
+        </DrawerOverlay>
+      )}
 
       <MainLayout>
         {/* ── SIDEBAR ── */}
