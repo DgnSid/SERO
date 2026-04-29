@@ -117,6 +117,7 @@ import ForgotPassword from "components/blogs/ForgotPassword";
 import ResetPassword from "components/blogs/ResetPassword";
 import ProfessionalOnboarding from "components/blogs/ProfessionalOnboarding";
 import PharmacyVerify from "components/blogs/PharmacyVerify";
+import InstallPrompt from "components/blogs/InstallPrompt";
 import BackgroundAsImageWithCenteredContent from "components/hero/BackgroundAsImageWithCenteredContent";
 import ProtectedRoute from "components/auth/ProtectedRoute";
 import { getStoredAuth } from "utils/auth";
@@ -135,6 +136,7 @@ export default function App() {
   return (
     <>
       <GlobalStyles />
+      <InstallPrompt />
       <Router>
         <Routes>
           <Route path="/components/:type/:subtype/:name" element={<ComponentRenderer />} />

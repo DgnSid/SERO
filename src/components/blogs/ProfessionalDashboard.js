@@ -2,6 +2,8 @@ import jsPDF from "jspdf";
 import QRCode from "qrcode";
 import React, { useCallback, useEffect, useState } from "react";
 import styled, { keyframes } from "styled-components";
+import CallUI from "./CallUI";
+import { useWebRTC } from "../../hooks/useWebRTC";
 import {
   Activity,
   AlertTriangle,
@@ -16,6 +18,7 @@ import {
   LogOut,
   MapPin,
   MessageSquare,
+  Phone,
   Pill,
   Plus,
   ScrollText,
@@ -450,6 +453,20 @@ const ConstituerBtn = styled.button`
   cursor: pointer;
   transition: transform 0.15s, filter 0.15s;
   &:hover { transform: translateY(-1px); filter: brightness(1.1); }
+`;
+
+const CallBtn = styled.button`
+  display: flex; align-items: center; gap: 7px;
+  padding: 9px 16px;
+  background: linear-gradient(135deg, #059669, #10b981);
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  font-size: 13px; font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.15s, filter 0.15s;
+  &:hover { transform: translateY(-1px); filter: brightness(1.1); }
+  &:disabled { opacity: .5; cursor: not-allowed; transform: none; }
 `;
 
 const CloseBtn = styled.button`
@@ -1524,11 +1541,19 @@ export default function ProfessionalDashboard() {
     finally { setDeletingPrescriptionId(null); }
   };
 
-  const myId = auth?.user?.id;
-
+  const myId     = auth?.user?.id;
   const userName = auth?.profile?.fullName || auth?.user?.email || "Professionnel";
   const jobTitle = auth?.professionalProfile?.jobTitle || "Professionnel de santé";
   const pendingCount = requests.length;
+
+  /* ── WebRTC ── */
+  const webrtc = useWebRTC({ userId: myId, userName });
+
+  const handleStartCall = () => {
+    if (!openConsult) return;
+    const c = openConsult.consultation;
+    webrtc.initiateCall(c.id, c.patientId, c.patientName || "Patient");
+  };
 
   /* ────────── RENDERS ────────── */
 
@@ -2048,6 +2073,9 @@ export default function ProfessionalDashboard() {
   /* ──────────── MAIN RENDER ──────────── */
   return (
     <>
+      {/* ── WebRTC overlays ── */}
+      <CallUI {...webrtc}/>
+
       {/* Dossier patient panel */}
       {openConsult && (
         <DossierOverlay onClick={handleCloseConsult}>
@@ -2058,6 +2086,14 @@ export default function ProfessionalDashboard() {
                 {openConsult.consultation.patientName} — Dossier complet
               </DossierTitle>
               <DossierTopActions>
+                <CallBtn
+                  onClick={handleStartCall}
+                  disabled={["ringing-out","connecting","active"].includes(webrtc.callState)}
+                  title="Lancer un appel vidéo"
+                >
+                  <Phone size={14}/>
+                  {webrtc.callState === "ringing-out" ? "Appel…" : "Appel vidéo"}
+                </CallBtn>
                 <ConstituerBtn onClick={openPdfModal}>
                   <Plus size={14}/> Constituer un dossier
                 </ConstituerBtn>

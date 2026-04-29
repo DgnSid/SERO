@@ -1,6 +1,8 @@
 import jsPDF from "jspdf";
 import QRCode from "qrcode";
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import CallUI from "./CallUI";
+import { useWebRTC } from "../../hooks/useWebRTC";
 import styled, { keyframes } from "styled-components";
 import {
   Activity,
@@ -20,6 +22,7 @@ import {
   MapPin,
   MessageSquare,
   Navigation,
+  Phone,
   Pill,
   Plus,
   ScrollText,
@@ -1247,6 +1250,13 @@ const ChatOpenBtn = styled.button`
   &:hover{filter:brightness(1.1);}
 `;
 
+const VideoCallBtn = styled.button`
+  padding:6px 14px;background:#10b981;border:none;border-radius:8px;
+  font-size:12px;font-weight:700;color:#fff;cursor:pointer;display:flex;align-items:center;gap:5px;
+  &:hover{filter:brightness(1.1);}
+  &:disabled{opacity:.5;cursor:not-allowed;}
+`;
+
 /* ─── Prescriptions ─── */
 const PrescWrap = styled.div`display:flex;flex-direction:column;gap:16px;`;
 
@@ -2224,8 +2234,16 @@ export default function PatientDashboard() {
                 )}
                 {req.status === "accepted" && (
                   <ChatOpenBtn onClick={() => openChat(req.id)}>
-                    <MessageSquare size={12}/> Ouvrir le chat
+                    <MessageSquare size={12}/> Chat
                   </ChatOpenBtn>
+                )}
+                {req.status === "accepted" && (
+                  <VideoCallBtn
+                    disabled={["ringing-out","connecting","active"].includes(webrtc.callState)}
+                    onClick={() => webrtc.initiateCall(req.id, req.professionalId, "Votre médecin")}
+                  >
+                    <Phone size={12}/> Appel vidéo
+                  </VideoCallBtn>
                 )}
               </RequestActions>
             </RequestBody>
@@ -2505,6 +2523,11 @@ export default function PatientDashboard() {
     );
   };
 
+  /* ── WebRTC — must be before any early return ── */
+  const patientId = auth?.user?.id;
+  const userName  = auth?.profile?.fullName || auth?.user?.email || "Patient";
+  const webrtc    = useWebRTC({ userId: patientId, userName });
+
   /* ─── LOADING ─── */
   if (loading) {
     return (
@@ -2519,10 +2542,10 @@ export default function PatientDashboard() {
     );
   }
 
-  const userName = auth?.profile?.fullName || auth?.user?.email || "Patient";
-
   return (
     <>
+    {/* ── WebRTC overlays ── */}
+    <CallUI {...webrtc}/>
     {renderSpecialistModal()}
     {renderChat()}
     <Shell>
